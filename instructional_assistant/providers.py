@@ -244,7 +244,15 @@ def privacy_summary(settings) -> dict:
             dest = "this computer"
         else:
             dest = "the speech server at " + url
-        lines.append(("Microphone audio", dest))
+        if url or settings.listen_mode == "open":
+            # Speech is transcribed here; only text is sent.
+            lines.append(("Microphone audio", "this computer (speech-to-text runs locally)"))
+            if settings.listen_mode == "open":
+                lines.append(("Class speech", "stays on this computer unless the assistant's name is said; then the question and up to three minutes of recent speech, as text, go to " + dest))
+            else:
+                lines.append(("Your question", dest))
+        else:
+            lines.append(("Microphone audio", dest + " (while you hold the button)"))
         lines.append(("Answers and voice", dest))
         if settings.documents_folder:
             lines.append(("Documents", "searched on this computer; matching passages go to " + dest))

@@ -442,8 +442,8 @@ class Assistant:
             self.set_state("idle")
         else:
             self.emit(event, data)
-            if event == "answer_done" and not self.settings.speak_answers and data.get("text"):
-                self._chime()
+            if event == "answer_done" and data.get("not_found") and data.get("text"):
+                self._chime()  # answered on this computer without the server, so nothing is spoken
 
     # ============================================================
     # Settings and keys

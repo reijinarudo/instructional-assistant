@@ -105,3 +105,14 @@ p.hint { margin: 0 0 10px; }
 #stage { flex: 1; justify-content: center; min-height: 0; }
 #app:has(#answer-card:not(.hidden)) #stage { flex: none; }
 #app:has(#answer-card:not(.hidden)) #orb { width: 170px; height: 170px; }
+
+/* First-run setup */
+.welcome-box label { display: block; margin: 10px 0; }
+.welcome-box input[type="text"], .welcome-box input[type="password"] {
+  display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px 10px;
+  background: var(--panel); color: inherit; border: 1px solid var(--line); border-radius: 8px;
+}
+.welcome-box .hint { display: block; margin-top: 3px; }
+.w-folder { margin: 10px 0; }
+.w-buttons { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+.hint.error { color: var(--warn, #f0a040); }

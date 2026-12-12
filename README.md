@@ -11,9 +11,10 @@ It can use a cloud model (OpenAI, Google Gemini, Anthropic Claude, or another Op
 - Answers from your documents. Choose a folder (or drag it onto the window). The assistant searches PDF, Word, PowerPoint, text, and Markdown files on your computer and answers from the matching passages, with the document name, page, and file date under each answer.
 - A choice of providers: OpenAI, Google Gemini, Anthropic Claude, any OpenAI-compatible cloud service, or a local model server such as llama.cpp, Ollama, or LM Studio. Choose the provider, paste the key, and start.
 - A fully local mode. Speech-to-text (Whisper), document search, and the model can all run on your own hardware.
-- Text to the instructor first. Answers appear as text in the window by default, so you can read an answer before the class hears it. Press **Read aloud** to speak one answer, or turn on **Speak answers aloud** in Settings.
-- Push to talk. Hold the button or the space bar while you ask. The assistant hears nothing in between, so it cannot answer a pause that was meant for the class.
-- Listening to the class. The assistant listens while you teach and stays silent until it hears its name, for example "Saya, how long do we wait for that?" It uses the last few minutes of what it heard to understand what "that" refers to.
+- Three-step setup. On first start, paste an OpenAI API key, give the assistant a name, choose your course folder, and press **Start listening**.
+- Listening to the class. The assistant listens while you teach and stays silent until it hears its name, for example "Saya, how long do we wait for that?" It answers aloud in OpenAI's realtime voice and uses the last few minutes of what it heard to understand what "that" refers to.
+- Push to talk. Hold the button or the space bar while you ask. The assistant hears nothing in between.
+- Answers on screen only, if you prefer. With **How answers are made** set to **Text first**, a button under the orb switches between spoken answers and answers that appear only in the window, so you can read an answer before the class hears it.
 - A new window with an animated orb that shows when the assistant is hearing you, thinking, and speaking, a box for typed questions, and a settings screen.
 - A connection to a local speech server. The **Live voice conversation** setting can connect to OpenAI or to a speech-to-speech server on your own network that uses the same protocol.
 
@@ -61,22 +62,24 @@ No administrator rights are needed. The program installs and runs for your Windo
 python run_assistant.py
 ```
 
-1. The **Welcome** screen explains where your data goes. Read it, then press **Open Settings**.
-2. Under **Answers**, choose a **Provider**.
-   - For a cloud provider, paste your **API key**. Tick **Remember this key in Windows Credential Manager** if you do not want to paste it again next time.
-   - For **Local model**, enter **That computer's address** for your model server (see [Local mode](#local-mode)).
-3. Press **Test connection**. "Connected. The model answered." means the provider is working.
-4. Under **Documents**, press **Choose folder** and pick the folder that holds your course documents. You can also drag the folder onto the main window.
-5. Press **Save**.
+The **Welcome** screen asks for three things:
 
-The first time you ask a question, the speech recognition model (about 150 MB for `base.en`) and the document search model (about 70 MB) download into your Windows profile. After that they load from disk.
+1. **OpenAI API key.** Paste it. It is kept in Windows Credential Manager for your Windows account, so you paste it once.
+2. **The assistant's name**, for example `Saya`. You say this name before a question.
+3. **Course documents.** Press **Choose folder** and pick the folder for the course you are teaching. You can skip this and drag a folder onto the window later.
+
+Press **Start listening**. Teach as usual, and when you want the assistant, say its name and your question: "Saya, what does the error LED on the CPU mean?" It answers aloud and shows the answer with the document and page in the window.
+
+The welcome screen also says where your data goes. To use Gemini, Anthropic, another service, or a local model with no cloud service at all, press **Other setups** instead; this opens Settings (see [Choosing a provider](#choosing-a-provider) and [Local mode](#local-mode)).
+
+On first start the speech recognition model (about 150 MB for `base.en`) and the document search model (about 70 MB) download into your Windows profile. After that they load from disk.
 
 ## Asking questions
 
-- Push to talk (default): hold **Hold to talk** or the space bar, ask the question, and release. The orb turns cyan while it hears you, amber while it finds the answer, and violet while it speaks.
-- Listening to the class: press **Listen to the class** under the orb, or set **How it listens** in Settings. Set **Assistant's name** in Settings first (the default is "Assistant"). Everything said in the room is turned into text on this computer. Speech that does not contain the name is not answered and is not sent anywhere; the last three minutes of it are kept in memory, never saved, and sent along with a question as context. When you say the name, the question is answered after you pause (1.6 seconds by default). Speech recognition can spell a name differently than you do, so you can list other spellings separated by commas, for example `Saya, Sia, Sayah`. Press **Switch to push to talk** to go back.
+- Push to talk: press **Switch to push to talk** under the orb, then hold **Hold to talk** or the space bar, ask the question, and release. The orb turns cyan while it hears you, amber while it finds the answer, and violet while it speaks.
+- Listening to the class (default): the assistant starts in this mode. Change the name under **Assistant's name** in Settings. Everything said in the room is turned into text on this computer. Speech that does not contain the name is not answered and is not sent anywhere; the last three minutes of it are kept in memory, never saved, and sent along with a question as context. When you say the name, the question is answered after you pause (1.6 seconds by default). Speech recognition can spell a name differently than you do, so you can list other spellings separated by commas, for example `Saya, Sia, Sayah`. Press **Switch to push to talk** to go back.
 - Typed questions: type in the box under the answer and press Enter.
-- Spoken answers: answers appear as text unless **Speak answers aloud** is on. **Read aloud** speaks the answer on screen. Press **Stop speaking** or Esc to stop.
+- Spoken answers: **Live voice conversation** always answers aloud in OpenAI's voice. In **Text first** mode, the button under the orb switches between **Answers: spoken aloud** (Windows voice) and **Answers: on screen**, where a short tone tells you an answer is ready and **Read aloud** speaks it. Press **Stop speaking** or Esc to stop.
 
 ### What the answer shows
 
@@ -102,6 +105,8 @@ Scanned PDFs contain pictures of text with no text layer. They need optical char
 | Local model | `local` | no key | A model server on your computer or network. |
 
 Model names change often. These defaults were checked against each provider's model list on 2026-12-11. Type a different name in the **Model** box to override the default; if the provider reports an unknown model, check its current model list.
+
+Only OpenAI offers live voice conversation. With Gemini, Anthropic, another service, or a local model, set **How answers are made** to **Text first**; spoken answers then use the Windows voice on this computer.
 
 Pricing is set by each provider and changes. Check the provider's pricing page before using it with a class.
 
@@ -161,9 +166,10 @@ The chip at the top of the window gives a one-line summary, for example "Cloud: 
 
 | Setting | Microphone audio | Question text | Document passages | Spoken answer |
 | --- | --- | --- | --- | --- |
-| Cloud provider, local speech-to-text (default) | this computer | the provider | the few matching passages, to the provider | this computer |
-| OpenAI with cloud transcription | OpenAI | OpenAI | matching passages, to OpenAI | this computer |
-| Live voice conversation with OpenAI | OpenAI | OpenAI | matching passages, to OpenAI | OpenAI |
+| Live voice with OpenAI, listening to the class (default) | this computer | OpenAI, only when the name is said | matching passages, to OpenAI | OpenAI |
+| Live voice with OpenAI, push to talk | OpenAI, while the button is held | OpenAI | matching passages, to OpenAI | OpenAI |
+| Text first, cloud provider, local speech-to-text | this computer | the provider | the few matching passages, to the provider | this computer |
+| Text first, OpenAI with cloud transcription | OpenAI | OpenAI | matching passages, to OpenAI | this computer |
 | Local model on this computer | this computer | this computer | this computer | this computer |
 | Local model or speech server on your network | this computer | that server | that server | this computer, or that server in realtime mode |
 

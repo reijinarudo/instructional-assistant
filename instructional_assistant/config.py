@@ -52,7 +52,7 @@ class Settings:
     provider: str = "openai"  # id in providers.PROVIDERS
     model: str = ""  # blank = provider default
     base_url: str = ""  # used by "custom" and "local"
-    engine: str = "pipeline"  # pipeline | realtime
+    engine: str = "realtime"  # pipeline | realtime
     realtime_url: str = ""  # blank = OpenAI; or a local server such as ws://host:8765/v1
     realtime_model: str = ""
     # Speech
@@ -60,8 +60,8 @@ class Settings:
     whisper_model: str = "base.en"
     voice_engine: str = "windows"  # windows | kokoro | cloud
     voice: str = ""  # blank = engine default
-    speak_answers: bool = False  # first-pilot default: text to the instructor only
-    listen_mode: str = "push_to_talk"  # push_to_talk | open
+    speak_answers: bool = True  # text-first mode only; live voice always speaks
+    listen_mode: str = "open"  # open (listen to the class) | push_to_talk
     assistant_name: str = "Assistant"  # in open listening, answer only when this name is heard
     pause_seconds: float = 1.6
     # Documents

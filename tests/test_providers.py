@@ -67,6 +67,10 @@ def test_errors_become_readable():
 def test_privacy_summary_cloud_and_local():
     s = Settings()
     s.documents_folder = "C:/docs"
+    live = privacy_summary(s)  # default: live voice with OpenAI, listening to the class
+    assert live["cloud"] and any(l["what"] == "Class speech" for l in live["lines"])
+    assert live["lines"][0]["where"].startswith("this computer")
+    s.engine = "pipeline"
     cloud = privacy_summary(s)
     assert cloud["cloud"] and "OpenAI" in cloud["badge"]
     assert any("matching passages go to OpenAI" in l["where"] for l in cloud["lines"])

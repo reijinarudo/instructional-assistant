@@ -195,15 +195,22 @@
 <div id="welcome" class="overlay solid hidden">
   <div class="welcome-box">
     <h2>Welcome</h2>
-    <p>This assistant listens while you teach and answers questions from the documents you give it. Before you use it with a class, read where your data goes.</p>
-    <ul>
-      <li><b>Cloud providers</b> (OpenAI, Gemini, Anthropic, others): your question and the matching document passages are sent to that company over the internet. With OpenAI cloud transcription or live voice conversation through OpenAI, microphone audio is sent as well.</li>
-      <li><b>Local model</b>: speech recognition, document search, and the model all run on this computer or a server you control. Your audio, questions, and documents do not go to a cloud service. The speech and search models download once, on first use; after that the assistant works with the network unplugged.</li>
-      <li>The microphone hears everyone in the room. Get approval from your school or organization and tell the room it is listening.</li>
-      <li>Answers start as text for you only. Turn on <i>Speak answers aloud</i> in Settings when you are ready.</li>
-    </ul>
-    <p>Setup: open <b>Settings</b>, choose a provider, paste a key (or choose <b>Local model</b>), then choose your document folder.</p>
-    <button id="welcome-ok" class="primary">Open Settings</button>
+    <p>This assistant listens while you teach and answers, out loud, when you call it by name. It answers from the documents you give it and names the document and page.</p>
+    <label>1. OpenAI API key
+      <input id="w-key" type="password" placeholder="Paste your key (starts with sk-)">
+      <span class="hint">Get one at https://platform.openai.com/api-keys. It is kept in Windows Credential Manager on this computer.</span>
+    </label>
+    <label>2. The assistant's name
+      <input id="w-name" type="text" placeholder="Assistant">
+      <span class="hint">Say this name before a question, for example "Assistant, what does the error LED mean?"</span>
+    </label>
+    <div class="w-folder">3. Course documents <button id="w-folder" class="secondary small">Choose folder</button> <span id="w-folder-name" class="hint">Optional. PDF, Word, PowerPoint, or text.</span></div>
+    <p class="hint">Where your data goes: the microphone hears everyone in the room, and speech is turned into text on this computer. Only a question that uses the assistant's name, a few minutes of recent class speech as text, and the matching document passages are sent to OpenAI, which writes and speaks the answer. Get approval from your school or organization and tell the room it is listening. To use Gemini, Anthropic, or a local model with no cloud service at all, choose <b>Other setups</b>.</p>
+    <span id="w-error" class="hint error"></span>
+    <div class="w-buttons">
+      <button id="welcome-ok" class="primary">Start listening</button>
+      <button id="welcome-other" class="secondary small">Other setups</button>
+    </div>
   </div>
 </div>
 

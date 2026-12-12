@@ -130,7 +130,10 @@
 
   function updateButtons() {
     const talk = $("talk"), power = $("power");
-    const spoken = !!(state && state.settings.speak_answers);
+    const live = !!(state && state.settings.engine === "realtime");
+    const spoken = live || !!(state && state.settings.speak_answers);
+    $("voice-toggle").classList.toggle("hidden", live);  // live voice always speaks
+    $("read-aloud").classList.toggle("hidden", live);
     $("voice-toggle").textContent = spoken ? "Answers: spoken aloud" : "Answers: on screen";
     $("voice-toggle").classList.toggle("on", spoken);
     if (pushToTalk()) {
@@ -410,10 +413,27 @@
     setState("idle");
     if (!state.settings.first_run_done) {
       $("welcome").classList.remove("hidden");
-      $("welcome-ok").onclick = async () => {
+      $("w-folder").onclick = async () => {
+        const f = await api.choose_folder();
+        if (f) { state = await api.get_state(); $("w-folder-name").textContent = f; }
+      };
+      $("welcome-other").onclick = async () => {
         $("welcome").classList.add("hidden");
         await api.finish_first_run();
         openSettings();
+      };
+      $("welcome-ok").onclick = async () => {
+        const key = $("w-key").value.trim();
+        const hasKey = provider("openai").has_key;
+        if (!key && !hasKey) { $("w-error").textContent = "Paste an OpenAI API key, or choose Other setups."; return; }
+        if (key) state = await api.set_key("openai", key, true);
+        const name = $("w-name").value.trim() || "Assistant";
+        state = await api.save_settings({ assistant_name: name, engine: "realtime", realtime_url: "", listen_mode: "open" });
+        $("welcome").classList.add("hidden");
+        await api.finish_first_run();
+        updateButtons();
+        api.start();
+        toast(`Listening. Say "${name}" before a question.`, true);
       };
     }
   }

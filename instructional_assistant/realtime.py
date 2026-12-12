@@ -221,7 +221,7 @@ class RealtimeEngine:
                                 voice,
                                 s.listen_mode == "open" and not self.text_turns,
                                 s.pause_seconds,
-                                s.speak_answers,
+                                True,  # live voice conversation always answers aloud
                                 with_tools,
                                 server_vad=False if self.text_turns else None,
                             ),
@@ -282,8 +282,6 @@ class RealtimeEngine:
                     text = final
                     self.emit("answer_delta", {"text": text})
             elif typ == "response.output_audio.delta":
-                if not self.settings.speak_answers:
-                    continue  # text-only mode; some servers send audio anyway
                 if not self.speaking:
                     self.speaking = True
                     self.emit("state", {"state": "speaking"})

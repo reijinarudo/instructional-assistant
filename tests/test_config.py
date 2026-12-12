@@ -5,7 +5,7 @@ from instructional_assistant.config import KeyStore, Settings
 
 def test_settings_round_trip_without_keys(isolated_profile):
     s = Settings.load()
-    assert s.speak_answers is False and s.listen_mode == "push_to_talk"  # first-pilot defaults
+    assert s.engine == "realtime" and s.listen_mode == "open" and s.speak_answers  # product defaults
     s.update({"provider": "gemini", "speak_answers": 1, "pause_seconds": "2.0", "unknown": "x"})
     s.save()
     data = json.loads(Settings.path().read_text())
