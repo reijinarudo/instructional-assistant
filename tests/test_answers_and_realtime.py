@@ -43,3 +43,9 @@ def test_realtime_session_shapes():
     assert o["audio"]["input"]["turn_detection"]["silence_duration_ms"] == 2000
     assert "voice" not in o["audio"]["output"]  # a local server keeps its own voice
     assert "tools" not in o
+
+
+def test_local_server_keeps_pause_detection_in_push_to_talk():
+    s = session_config("i", "", open_listening=False, pause_seconds=1.6, speak=True, with_tools=False, server_vad=True)
+    assert s["audio"]["input"]["turn_detection"]["type"] == "server_vad"
+    assert s["audio"]["input"]["turn_detection"]["silence_duration_ms"] == 600

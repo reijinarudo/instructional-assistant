@@ -126,7 +126,13 @@ class Assistant:
                     return
             self.realtime = RealtimeEngine(s, key, self.profile_text, self.library, self._realtime_event, self._level)
             self.realtime.start()
-            self.recorder = Recorder(MIC_RATE, on_level=self._level, on_block=self.realtime.send_audio)
+            if self.realtime.text_turns:
+                # Local speech server: transcribe here, search here, send text; the server speaks.
+                self.recorder = Recorder(MIC_RATE, on_level=self._level, on_utterance=self._on_utterance)
+                if s.speech_to_text == "local":
+                    threading.Thread(target=self._warm_whisper, daemon=True).start()
+            else:
+                self.recorder = Recorder(MIC_RATE, on_level=self._level, on_block=self.realtime.send_audio)
         else:
             self.recorder = Recorder(MIC_RATE, on_level=self._level, on_utterance=self._on_utterance)
             if s.speech_to_text == "local":
@@ -165,7 +171,7 @@ class Assistant:
         if not self.recorder:
             return
         audio = self.recorder.release()
-        if self.realtime:
+        if self.realtime and not self.realtime.text_turns:
             self.realtime.finish_turn()
             self.set_state("thinking")
             return
@@ -206,13 +212,17 @@ class Assistant:
                 return
             if not question:
                 return
+            if self.realtime and self.realtime.text_turns:
+                self.realtime.ask(question)
+                return
             self.emit("question", {"text": question})
             self._answer(question, addressed or self.settings.listen_mode != "open")
         finally:
             self._busy.release()
             if self.recorder:
                 self.recorder.paused = False
-                self.set_state("listening" if self.settings.listen_mode == "open" else "ready")
+                if not (self.realtime and self.realtime.text_turns):  # the server reports its own states
+                    self.set_state("listening" if self.settings.listen_mode == "open" else "ready")
             else:
                 self.set_state("idle")
 
@@ -227,6 +237,9 @@ class Assistant:
                 self.emit("status", {"message": "Still answering the last question."})
                 return
             try:
+                if self.realtime and self.realtime.text_turns:
+                    self.realtime.ask(question)
+                    return
                 self.emit("question", {"text": question})
                 self._answer(question, addressed=True)
             finally:

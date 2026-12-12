@@ -58,9 +58,17 @@
     $("sources").innerHTML = "";
   }
 
+  // Small local models sometimes add Markdown even when asked for plain text.
+  function plain(text) {
+    return (text || "")
+      .replace(/\*\*(.+?)\*\*/g, "$1")
+      .replace(/__(.+?)__/g, "$1")
+      .replace(/^#{1,6}\s+/gm, "");
+  }
+
   function showAnswer(text, done, sources, notFound) {
     $("answer-card").classList.remove("hidden");
-    $("answer").textContent = text;
+    $("answer").textContent = plain(text);
     if (!done) return;
     lastAnswer = text;
     $("answer").classList.toggle("not-found", !!notFound);

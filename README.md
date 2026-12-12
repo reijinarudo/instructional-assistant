@@ -141,7 +141,7 @@ Lessons from running a server like this on a home network:
 
 ### Connect to a local speech-to-speech server
 
-The **Realtime voice** answer engine streams microphone audio to a server and plays the spoken reply. It uses the OpenAI Realtime protocol, so it can connect to OpenAI or to a server on your network that implements the same protocol, such as the open-source Hugging Face [speech-to-speech](https://github.com/huggingface/speech-to-speech) package (Apache 2.0).
+The **Realtime voice** answer engine uses the OpenAI Realtime protocol, so it can connect to OpenAI or to a server on your network that implements the same protocol, such as the open-source Hugging Face [speech-to-speech](https://github.com/huggingface/speech-to-speech) package (Apache 2.0). With a server on your network, this program turns your question into text on this computer, searches your documents here, and sends the question with the matching passages to the server. The server writes the answer with its model and speaks it in its own voice.
 
 1. Set up the server on the other computer by following that project's README. Its realtime server listens on port 8765 at the path `/v1/realtime`. To accept connections from other computers it must bind to the network (`--host 0.0.0.0` in its documentation). It has no password, so run it only on a network you trust.
 2. In Settings, set **Answer engine** to **Realtime voice**.
@@ -150,8 +150,8 @@ The **Realtime voice** answer engine streams microphone audio to a server and pl
 
 Notes:
 
-- Document search works in realtime mode: the model calls a search tool, and this program searches your folder and returns the passages.
-- The speech-to-speech package describes its protocol support as a tested subset of OpenAI's. This program has been tested live against OpenAI's realtime service; see Known limitations.
+- Document search works in realtime mode. With OpenAI, the model calls a search tool and this program returns the passages. With a server on your network, this program searches before every question, because small local models do not call the tool reliably.
+- The speech-to-speech package describes its protocol support as a tested subset of OpenAI's. Version 0.2.9 has no message for ending a spoken turn, which is one reason this program sends local questions as text.
 - Avoid hand-editing the installed server package. Package updates overwrite local edits.
 
 ## Where your data goes
@@ -164,7 +164,7 @@ The chip at the top of the window gives a one-line summary, for example "Cloud: 
 | OpenAI with cloud transcription | OpenAI | OpenAI | matching passages, to OpenAI | this computer |
 | Realtime voice with OpenAI | OpenAI | OpenAI | matching passages, to OpenAI | OpenAI |
 | Local model on this computer | this computer | this computer | this computer | this computer |
-| Local model or speech server on your network | this computer, or that server in realtime mode | that server | that server | this computer, or that server in realtime mode |
+| Local model or speech server on your network | this computer | that server | that server | this computer, or that server in realtime mode |
 
 In every setting, the document index is built and stored on this computer, in `%LOCALAPPDATA%\InstructionalAssistant`. Only the passages that match a question are sent with it.
 
@@ -316,7 +316,11 @@ Version 2 changes are listed in "What's new in version 2" above and in `CHANGELO
 ## Known limitations
 
 - Tested on one Windows 11 laptop (Python 3.12.2, NVIDIA RTX 2060). Not yet tested on macOS or Linux.
-- Live tests on 2026-12-11 used OpenAI only: the standard engine with `gpt-5.4-mini` and cloud transcription, and the realtime engine with `gpt-realtime-2.1`, both answering from a sample PDF with a page citation. The local path was tested against a stand-in server. Gemini, Anthropic, a real local model, and a live speech-to-speech server have not been tested yet.
+- Live tests on 2026-12-11:
+  - OpenAI: the standard engine with `gpt-5.4-mini` and cloud transcription, and the realtime engine with `gpt-realtime-2.1`, each answering from a sample PDF with a page citation.
+  - A local network server (a Mac mini running llama-server with Qwen3-VL-4B, and speech-to-speech 0.2.9): both engines answered from a sample PDF and from three course study guides (about 1,000 pages) with page citations. First words took about 1.5 to 4 seconds. Questions outside the documents got the not-found message.
+  - Gemini and Anthropic have not been tested with real keys yet.
+- A small local model (4 billion parameters in the test above) sometimes adds a sentence the cited passages do not support, and it ignores the plain-text instruction at times. Larger models follow the document rules more closely. The cited page lets you check.
 - In open listening mode, the assistant can still answer speech that was meant for the class. Push to talk avoids this.
 - The search finds passages by keywords and by meaning. It can miss an answer worded differently from the document, and it can return a passage that looks related without answering the question. The cited page lets you check.
 - Answers can be wrong or out of date. Check technical details against the current manufacturer documentation before acting on them.

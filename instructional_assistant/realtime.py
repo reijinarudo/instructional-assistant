@@ -1,12 +1,17 @@
 """Realtime speech-to-speech engine.
 
-Talks the OpenAI Realtime WebSocket protocol (GA event names). The same code
-connects to a local server that speaks this protocol, such as the open-source
-Hugging Face speech-to-speech package, by changing the address.
+Talks the OpenAI Realtime WebSocket protocol (GA event names).
 
-Document search works here through a function tool: the model calls
-search_documents, this program searches the folder on this computer, and the
-matching passages go back to the model.
+With OpenAI, microphone audio streams to the service, and document search works
+through a function tool: the model calls search_documents, this program
+searches the folder on this computer, and the matching passages go back.
+
+With a local speech server (for example the open-source Hugging Face
+speech-to-speech package), this program transcribes the question on this
+computer, always searches the documents itself, and sends the question with the
+passages as text. The server answers with its model and speaks the reply in its
+own voice. Small local models do not call the search tool reliably, so this
+path does not depend on them choosing to.
 """
 
 from __future__ import annotations
@@ -20,6 +25,7 @@ from typing import Callable
 
 import numpy as np
 
+from . import answers
 from .answers import DOCUMENT_RULES
 from .audio import StreamPlayer, resample, to_int16
 from .library import describe_sources
@@ -62,7 +68,10 @@ def session_config(
     pause_seconds: float,
     speak: bool,
     with_tools: bool,
+    server_vad: bool | None = None,
 ) -> dict:
+    """server_vad: None = on only for open listening. True forces it on (servers without manual commit)."""
+    use_vad = open_listening if server_vad is None else server_vad
     session: dict = {
         "type": "realtime",
         "instructions": instructions,
@@ -74,9 +83,9 @@ def session_config(
                         "type": "server_vad",
                         "create_response": True,
                         "interrupt_response": False,
-                        "silence_duration_ms": int(pause_seconds * 1000),
+                        "silence_duration_ms": int((pause_seconds if open_listening else 0.6) * 1000),
                     }
-                    if open_listening
+                    if use_vad
                     else None
                 ),
             },
@@ -114,6 +123,8 @@ class RealtimeEngine:
         self._loop = None
         self.player = StreamPlayer(RATE, on_level=self._player_level)
         self.speaking = False
+        self.is_openai = not settings.realtime_url.strip()
+        self._pending_sources: list[dict] = []
 
     def _player_level(self, lvl: float):
         if self.speaking:
@@ -138,12 +149,37 @@ class RealtimeEngine:
         self._out.put({"type": "input_audio_buffer.append", "audio": base64.b64encode(pcm).decode("ascii")})
 
     def finish_turn(self):
-        """Push to talk released: ask for an answer to what was just said."""
+        """Push to talk released (OpenAI audio path): ask for an answer to what was just said."""
         self._out.put({"type": "input_audio_buffer.commit"})
         self._out.put({"type": "response.create"})
 
-    def cancel_turn(self):
-        self._out.put({"type": "input_audio_buffer.clear"})
+    @property
+    def text_turns(self) -> bool:
+        """Local speech servers get questions as text; OpenAI gets audio."""
+        return not self.is_openai
+
+    def ask(self, question: str) -> None:
+        """Send a question as text, with document passages found on this computer."""
+        use_docs = bool(self.library and self.library.status.passages)
+        passages = self.library.search(question) if use_docs else []
+        self._pending_sources = describe_sources(passages)
+        self.emit("question", {"text": question})
+        if use_docs and self.settings.documents_only and not passages:
+            self.emit("answer_done", {"text": answers.NOT_FOUND, "sources": [], "not_found": True})
+            self.emit("state", {"state": "listening"})
+            return
+        system, messages = answers.build_request("", question, passages, use_docs)
+        # The rules travel with each question, so they apply even if the folder finished
+        # indexing after the session started.
+        text = system.strip() + "\n\n" + messages[0]["content"] if use_docs else messages[0]["content"]
+        self.emit("state", {"state": "thinking"})
+        self._out.put(
+            {
+                "type": "conversation.item.create",
+                "item": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": text}]},
+            }
+        )
+        self._out.put({"type": "response.create"})
 
     # ---------- session ----------
 
@@ -153,12 +189,18 @@ class RealtimeEngine:
         s = self.settings
         url, is_openai = build_url(s.realtime_url, s.realtime_model)
         headers = {"Authorization": f"Bearer {self.api_key}"} if is_openai else {}
-        with_tools = bool(self.library and self.library.status.passages)
+        has_docs = bool(self.library and self.library.status.passages)
+        with_tools = has_docs and is_openai
         instructions = self.profile.strip()
         if with_tools:
             instructions += (
                 "\n\n" + DOCUMENT_RULES.replace("below", "returned by search_documents")
                 + "\n- Always call search_documents before answering a course question. Call it first, without saying anything beforehand."
+                + "\n- When speaking, name the document instead of reading passage numbers."
+            )
+        elif has_docs:
+            instructions += (
+                "\n\n" + DOCUMENT_RULES.replace("below", "in the user's message")
                 + "\n- When speaking, name the document instead of reading passage numbers."
             )
         voice = s.voice or ("marin" if is_openai else "")  # a local server keeps its own default voice
@@ -171,7 +213,13 @@ class RealtimeEngine:
                         {
                             "type": "session.update",
                             "session": session_config(
-                                instructions, voice, s.listen_mode == "open", s.pause_seconds, s.speak_answers, with_tools
+                                instructions,
+                                voice,
+                                s.listen_mode == "open",
+                                s.pause_seconds,
+                                s.speak_answers,
+                                with_tools,
+                                server_vad=None if is_openai else False,
                             ),
                         }
                     )
@@ -201,6 +249,7 @@ class RealtimeEngine:
     async def _receiver(self, ws):
         sources: list[dict] = []
         text = ""
+        searching = False  # the current response is a document search, not the answer
         while self._running:
             try:
                 raw = await asyncio.wait_for(ws.recv(), timeout=0.5)
@@ -216,18 +265,28 @@ class RealtimeEngine:
             elif typ in ("input_audio_buffer.speech_stopped", "input_audio_buffer.committed"):
                 self.emit("state", {"state": "thinking"})
                 text, sources = "", []
+            elif typ == "response.created" and self.text_turns and not searching:
+                text, sources = "", list(self._pending_sources)
             elif typ == "conversation.item.input_audio_transcription.completed":
                 self.emit("question", {"text": msg.get("transcript", "")})
             elif typ in ("response.output_text.delta", "response.output_audio_transcript.delta"):
                 text += msg.get("delta", "")
                 self.emit("answer_delta", {"text": text})
+            elif typ in ("response.output_text.done", "response.output_audio_transcript.done"):
+                final = msg.get("text") or msg.get("transcript") or ""
+                if final and not text:  # servers that send the text only at the end
+                    text = final
+                    self.emit("answer_delta", {"text": text})
             elif typ == "response.output_audio.delta":
+                if not self.settings.speak_answers:
+                    continue  # text-only mode; some servers send audio anyway
                 if not self.speaking:
                     self.speaking = True
                     self.emit("state", {"state": "speaking"})
                 self.player.add(base64.b64decode(msg.get("delta", "")))
             elif typ == "response.function_call_arguments.done" and msg.get("name") == "search_documents":
                 text = ""  # drop any words spoken before the search; the answer follows it
+                searching = True
                 try:
                     query = json.loads(msg.get("arguments") or "{}").get("query", "")
                 except Exception:
@@ -251,7 +310,8 @@ class RealtimeEngine:
             elif typ == "response.done":
                 status = (msg.get("response") or {}).get("status", "completed")
                 outputs = (msg.get("response") or {}).get("output") or []
-                called_tool = any(o.get("type") == "function_call" for o in outputs)
+                called_tool = searching or any(o.get("type") == "function_call" for o in outputs)
+                searching = False
                 if not called_tool:
                     if status == "failed":
                         detail = ((msg.get("response") or {}).get("status_details") or {}).get("error") or {}
