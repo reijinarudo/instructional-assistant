@@ -12,7 +12,8 @@ It can use a cloud model (OpenAI, Google Gemini, Anthropic Claude, or another Op
 - A choice of providers: OpenAI, Google Gemini, Anthropic Claude, any OpenAI-compatible cloud service, or a local model server such as llama.cpp, Ollama, or LM Studio. Choose the provider, paste the key, and start.
 - A fully local mode. Speech-to-text (Whisper), document search, and the model can all run on your own hardware.
 - Text to the instructor first. Answers appear as text in the window by default, so you can read an answer before the class hears it. Press **Read aloud** to speak one answer, or turn on **Speak answers aloud** in Settings.
-- Push to talk. Hold the button or the space bar while you ask. The assistant hears nothing in between, so it cannot answer a pause that was meant for the class. Open listening is still available.
+- Push to talk. Hold the button or the space bar while you ask. The assistant hears nothing in between, so it cannot answer a pause that was meant for the class.
+- Listening to the class. The assistant listens while you teach and stays silent until it hears its name, for example "Saya, how long do we wait for that?" It uses the last few minutes of what it heard to understand what "that" refers to.
 - A new window with an animated orb that shows when the assistant is hearing you, thinking, and speaking, a box for typed questions, and a settings screen.
 - A connection to a local speech server. The **Live voice conversation** setting can connect to OpenAI or to a speech-to-speech server on your own network that uses the same protocol.
 
@@ -73,7 +74,7 @@ The first time you ask a question, the speech recognition model (about 150 MB fo
 ## Asking questions
 
 - Push to talk (default): hold **Hold to talk** or the space bar, ask the question, and release. The orb turns cyan while it hears you, amber while it finds the answer, and violet while it speaks.
-- Open listening: in Settings, set **How it listens** to **Open listening**, then press **Start listening**. The assistant answers after you pause (1.6 seconds by default). It is told to stay silent unless addressed, but it decides from the words alone, so push to talk is more predictable during a lecture.
+- Listening to the class: press **Listen to the class** under the orb, or set **How it listens** in Settings. Set **Assistant's name** in Settings first (the default is "Assistant"). Everything said in the room is turned into text on this computer. Speech that does not contain the name is not answered and is not sent anywhere; the last three minutes of it are kept in memory, never saved, and sent along with a question as context. When you say the name, the question is answered after you pause (1.6 seconds by default). Speech recognition can spell a name differently than you do, so you can list other spellings separated by commas, for example `Saya, Sia, Sayah`. Press **Switch to push to talk** to go back.
 - Typed questions: type in the box under the answer and press Enter.
 - Spoken answers: answers appear as text unless **Speak answers aloud** is on. **Read aloud** speaks the answer on screen. Press **Stop speaking** or Esc to stop.
 
@@ -165,6 +166,8 @@ The chip at the top of the window gives a one-line summary, for example "Cloud: 
 | Live voice conversation with OpenAI | OpenAI | OpenAI | matching passages, to OpenAI | OpenAI |
 | Local model on this computer | this computer | this computer | this computer | this computer |
 | Local model or speech server on your network | this computer | that server | that server | this computer, or that server in realtime mode |
+
+While listening to the class, speech is turned into text on this computer and only a question that contains the assistant's name is sent, along with up to three minutes of recent class speech as text. The exception is OpenAI cloud transcription: with it, all speech the microphone picks up while listening is sent to OpenAI to be transcribed. Use local speech-to-text when listening to a class.
 
 In every setting, the document index is built and stored on this computer, in `%LOCALAPPDATA%\InstructionalAssistant`. Only the passages that match a question are sent with it.
 
@@ -321,7 +324,8 @@ Version 2 changes are listed in "What's new in version 2" above and in `CHANGELO
   - A local network server (a Mac mini running llama-server with Qwen3-VL-4B, and speech-to-speech 0.2.9): text-first answers and live voice conversation both answered from a sample PDF and from three course study guides (about 1,000 pages) with page citations. First words took about 1.5 to 4 seconds. Questions outside the documents got the not-found message.
   - Gemini and Anthropic have not been tested with real keys yet.
 - A small local model (4 billion parameters in the test above) sometimes adds a sentence the cited passages do not support, and it ignores the plain-text instruction at times. Larger models follow the document rules more closely. The cited page lets you check.
-- In open listening mode, the assistant can still answer speech that was meant for the class. Push to talk avoids this.
+- While listening to the class, the assistant answers any sentence that contains its name, including one meant for the class ("I named my assistant Saya"). A name that is also a common word triggers it more often. It does not hear speech while it is answering.
+- With a cloud provider, a named question sends up to three minutes of recent class speech, as text, to that provider as context.
 - The search finds passages by keywords and by meaning. It can miss an answer worded differently from the document, and it can return a passage that looks related without answering the question. The cited page lets you check.
 - Answers can be wrong or out of date. Check technical details against the current manufacturer documentation before acting on them.
 - Scanned PDFs without a text layer cannot be searched until they are run through OCR.

@@ -27,7 +27,7 @@
 
   <section id="controls">
     <button id="talk" class="primary">Hold to talk</button>
-    <button id="power" class="secondary" title="Turn the microphone on or off">Microphone off</button>
+    <button id="power" class="secondary" title="Switch between push to talk and listening to the class">Listen to the class</button>
   </section>
 
   <section id="answer-card" class="card hidden">
@@ -134,8 +134,12 @@
     <label>How it listens
       <select id="s-listen">
         <option value="push_to_talk">Push to talk: hold the button or the space bar</option>
-        <option value="open">Open listening: answers after a pause</option>
+        <option value="open">Listen to the class: answers only when called by name</option>
       </select>
+    </label>
+    <label id="name-row">Assistant's name
+      <input id="s-name" type="text" placeholder="Assistant">
+      <span class="hint">While listening to the class, it stays silent until it hears this name, for example "Assistant, what voltage does the drive use?" Speech recognition may spell a name differently; add other spellings separated by commas.</span>
     </label>
     <label id="pause-row">Pause before answering (seconds)
       <input id="s-pause" type="number" min="0.6" max="5" step="0.1">

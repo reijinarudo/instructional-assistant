@@ -49,3 +49,21 @@ def test_local_server_keeps_pause_detection_in_push_to_talk():
     s = session_config("i", "", open_listening=False, pause_seconds=1.6, speak=True, with_tools=False, server_vad=True)
     assert s["audio"]["input"]["turn_detection"]["type"] == "server_vad"
     assert s["audio"]["input"]["turn_detection"]["silence_duration_ms"] == 600
+
+
+def test_addressed_question_finds_the_name_and_strips_it():
+    from instructional_assistant.answers import addressed_question
+
+    assert addressed_question("Saya, what is a device name?", "Saya") == "what is a device name?"
+    assert addressed_question("hey sia what does the error LED mean", "Saya, Sia") == "what does the error LED mean"
+    assert addressed_question("Now open the device configuration.", "Saya") is None
+    assert addressed_question("This is a Sayanora example", "Saya") is None  # whole words only
+
+
+def test_context_goes_before_the_question():
+    from instructional_assistant.answers import CONTEXT_INTRO, build_request
+
+    _system, messages = build_request("profile", "what does that mean?", [], False, "We set the IP address.")
+    content = messages[0]["content"]
+    assert content.startswith(CONTEXT_INTRO)
+    assert content.index("We set the IP address.") < content.index("what does that mean?")

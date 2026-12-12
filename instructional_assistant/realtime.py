@@ -155,20 +155,24 @@ class RealtimeEngine:
 
     @property
     def text_turns(self) -> bool:
-        """Local speech servers get questions as text; OpenAI gets audio."""
-        return not self.is_openai
+        """Questions go as text (transcribed and searched on this computer) for local speech
+        servers, and for open listening, where only speech that names the assistant is sent.
+        OpenAI push to talk streams audio."""
+        return not self.is_openai or self.settings.listen_mode == "open"
 
-    def ask(self, question: str) -> None:
+    def ask(self, question: str, context: str = "") -> None:
         """Send a question as text, with document passages found on this computer."""
         use_docs = bool(self.library and self.library.status.passages)
         passages = self.library.search(question) if use_docs else []
+        if use_docs and not passages and context:
+            passages = self.library.search(context[-300:] + " " + question)
         self._pending_sources = describe_sources(passages)
         self.emit("question", {"text": question})
         if use_docs and self.settings.documents_only and not passages:
             self.emit("answer_done", {"text": answers.NOT_FOUND, "sources": [], "not_found": True})
             self.emit("state", {"state": "listening"})
             return
-        system, messages = answers.build_request("", question, passages, use_docs)
+        system, messages = answers.build_request("", question, passages, use_docs, context)
         # The rules travel with each question, so they apply even if the folder finished
         # indexing after the session started.
         text = system.strip() + "\n\n" + messages[0]["content"] if use_docs else messages[0]["content"]
@@ -190,7 +194,7 @@ class RealtimeEngine:
         url, is_openai = build_url(s.realtime_url, s.realtime_model)
         headers = {"Authorization": f"Bearer {self.api_key}"} if is_openai else {}
         has_docs = bool(self.library and self.library.status.passages)
-        with_tools = has_docs and is_openai
+        with_tools = has_docs and not self.text_turns
         instructions = self.profile.strip()
         if with_tools:
             instructions += (
@@ -215,11 +219,11 @@ class RealtimeEngine:
                             "session": session_config(
                                 instructions,
                                 voice,
-                                s.listen_mode == "open",
+                                s.listen_mode == "open" and not self.text_turns,
                                 s.pause_seconds,
                                 s.speak_answers,
                                 with_tools,
-                                server_vad=None if is_openai else False,
+                                server_vad=False if self.text_turns else None,
                             ),
                         }
                     )

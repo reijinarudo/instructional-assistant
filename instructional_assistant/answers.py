@@ -33,7 +33,35 @@ def format_passages(passages: list[Passage]) -> str:
     return "\n\n".join(blocks)
 
 
-def build_request(profile: str, question: str, passages: list[Passage], use_documents: bool) -> tuple[str, list[dict]]:
+def name_variants(name_field: str) -> list[str]:
+    """The assistant's name plus any other spellings, separated by commas."""
+    return [n.strip() for n in (name_field or "").split(",") if n.strip()]
+
+
+def addressed_question(text: str, name_field: str) -> str | None:
+    """If the speech calls the assistant by name, return it with the name removed; otherwise None.
+
+    "Saya, what is a PROFINET device name?" -> "what is a PROFINET device name?"
+    """
+    import re
+
+    for name in sorted(name_variants(name_field), key=len, reverse=True):
+        pattern = re.compile(r"(?:\b(?:hey|okay|ok|hi)\s+)?\b" + re.escape(name) + r"\b[\s,.:;!?-]*", re.IGNORECASE)
+        if pattern.search(text):
+            rest = pattern.sub(" ", text, count=1).strip(" ,.;:-")
+            return rest or text.strip()
+    return None
+
+
+CONTEXT_INTRO = (
+    "What was said in the room just before the question (speech recognition, may contain errors; "
+    "use it only to understand what the question refers to):"
+)
+
+
+def build_request(
+    profile: str, question: str, passages: list[Passage], use_documents: bool, context: str = ""
+) -> tuple[str, list[dict]]:
     """Return (system prompt, messages)."""
     if use_documents:
         system = f"{profile.strip()}\n\n{DOCUMENT_RULES}"
@@ -44,6 +72,8 @@ def build_request(profile: str, question: str, passages: list[Passage], use_docu
     else:
         system = f"{profile.strip()}\n\n{GENERAL_RULES}"
         content = question
+    if context:
+        content = f"{CONTEXT_INTRO}\n{context}\n\n{content}"
     return system, [{"role": "user", "content": content}]
 
 

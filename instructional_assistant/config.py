@@ -62,6 +62,7 @@ class Settings:
     voice: str = ""  # blank = engine default
     speak_answers: bool = False  # first-pilot default: text to the instructor only
     listen_mode: str = "push_to_talk"  # push_to_talk | open
+    assistant_name: str = "Assistant"  # in open listening, answer only when this name is heard
     pause_seconds: float = 1.6
     # Documents
     documents_folder: str = ""
@@ -115,6 +116,7 @@ class Settings:
             "WINDOW_TITLE": "window_title",
             "DOCUMENTS_FOLDER": "documents_folder",
             "LISTEN_MODE": "listen_mode",
+            "ASSISTANT_NAME": "assistant_name",
         }
         for env, attr in mapping.items():
             val = os.getenv(env, "").strip()

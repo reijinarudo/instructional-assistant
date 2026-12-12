@@ -43,6 +43,8 @@ class Assistant:
         self.player = Player(on_level=self._speak_level)
         self.state = "idle"
         self._busy = threading.Lock()
+        # Recent speech heard in open listening, kept in memory only, never saved.
+        self._heard: list[tuple[float, str]] = []
         self._stop_speaking = threading.Event()
         self._last_level_sent = 0.0
 
@@ -149,6 +151,7 @@ class Assistant:
         self.set_state("listening" if s.listen_mode == "open" else "ready")
 
     def stop(self):
+        self._heard = []
         if self.recorder:
             self.recorder.stop()
             self.recorder = None
@@ -204,7 +207,9 @@ class Assistant:
         if not self._busy.acquire(blocking=False):
             return  # already answering; ignore overlapping speech
         try:
-            self.set_state("thinking", "Transcribing...")
+            open_listening = self.settings.listen_mode == "open" and not addressed
+            if not open_listening:
+                self.set_state("thinking", "Transcribing...")
             try:
                 question = self._transcribe(audio)
             except Exception as e:
@@ -212,11 +217,21 @@ class Assistant:
                 return
             if not question:
                 return
+            context = ""
+            if self.settings.listen_mode == "open" and not addressed:
+                asked = answers.addressed_question(question, self.settings.assistant_name)
+                if asked is None:
+                    self._remember(question)  # class speech: keep for context, do not answer
+                    return
+                context = self.recent_speech()
+                self._remember(question)
+                question = asked
+                self.set_state("thinking")
             if self.realtime and self.realtime.text_turns:
-                self.realtime.ask(question)
+                self.realtime.ask(question, context)
                 return
             self.emit("question", {"text": question})
-            self._answer(question, addressed or self.settings.listen_mode != "open")
+            self._answer(question, True, context)
         finally:
             self._busy.release()
             if self.recorder:
@@ -258,16 +273,34 @@ class Assistant:
             return OpenAITranscriber(self.keys.get(provider.id, provider.key_env)).transcribe(audio)
         return self._get_whisper().transcribe(audio)
 
-    def _answer(self, question: str, addressed: bool):
+    # ---------- what the class just heard ----------
+
+    CONTEXT_SECONDS = 180
+    CONTEXT_CHARS = 2000
+
+    def _remember(self, text: str):
+        now = time.time()
+        self._heard.append((now, text))
+        self._heard = [(t, x) for t, x in self._heard if now - t <= self.CONTEXT_SECONDS]
+
+    def recent_speech(self) -> str:
+        now = time.time()
+        text = " ".join(x for t, x in self._heard if now - t <= self.CONTEXT_SECONDS)
+        return text[-self.CONTEXT_CHARS :]
+
+    def _answer(self, question: str, addressed: bool, context: str = ""):
         try:
-            self._answer_inner(question, addressed)
+            self._answer_inner(question, addressed, context)
         except Exception as e:  # never let a failure stop the window
             self.emit("error", {"message": f"Could not answer: {e}"})
 
-    def _answer_inner(self, question: str, addressed: bool):
+    def _answer_inner(self, question: str, addressed: bool, context: str = ""):
         s = self.settings
         use_docs = bool(self.library and s.documents_folder)
         passages = self.library.search(question) if use_docs else []
+        if use_docs and not passages and context:
+            # A short question such as "what does that mean?" refers to what was just said.
+            passages = self.library.search(context[-300:] + " " + question)
         sources = describe_sources(passages)
 
         if use_docs and s.documents_only and not passages and addressed:
@@ -278,7 +311,7 @@ class Assistant:
 
         self.set_state("thinking", "Finding the answer...")
         system, messages = answers.build_request(
-            self.profile_text, question, passages, use_docs and (s.documents_only or bool(passages))
+            self.profile_text, question, passages, use_docs and (s.documents_only or bool(passages)), context
         )
         if not addressed:
             system += "\n\n" + OPEN_LISTENING_RULE

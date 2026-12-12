@@ -132,12 +132,12 @@
     const talk = $("talk"), power = $("power");
     if (pushToTalk()) {
       talk.textContent = held ? "Release when done" : "Hold to talk";
-      power.classList.remove("hidden");
-      power.textContent = micOn ? "Microphone on" : "Microphone off";
-      power.classList.toggle("on", micOn);
+      power.textContent = "Listen to the class";
+      power.classList.remove("on");
     } else {
-      talk.textContent = micOn ? "Stop listening" : "Start listening";
-      power.classList.add("hidden");
+      talk.textContent = micOn ? "Pause listening" : "Start listening";
+      power.textContent = "Switch to push to talk";
+      power.classList.add("on");
     }
   }
 
@@ -166,7 +166,14 @@
       if (pushToTalk()) return;
       if (micOn) api.stop(); else api.start();
     });
-    $("power").addEventListener("click", () => { if (micOn) api.stop(); else api.start(); });
+    $("power").addEventListener("click", async () => {
+      const mode = pushToTalk() ? "open" : "push_to_talk";
+      state = await api.save_settings({ listen_mode: mode });
+      if (mode === "open") api.start();
+      updateButtons();
+      const name = (state.settings.assistant_name || "Assistant").split(",")[0].trim();
+      toast(mode === "open" ? `Listening to the class. Say "${name}" to ask a question.` : "Push to talk: hold the button or the space bar.", true);
+    });
 
     document.addEventListener("keydown", (e) => {
       if (e.code !== "Space" || e.repeat) return;
@@ -229,6 +236,7 @@
     $("s-realtime-model").value = s.realtime_model;
     $("s-listen").value = s.listen_mode;
     $("s-pause").value = s.pause_seconds;
+    $("s-name").value = s.assistant_name || "";
     $("s-speak").checked = s.speak_answers;
     $("s-voice-engine").value = s.voice_engine;
     $("s-voice").value = s.voice;
@@ -282,6 +290,7 @@
     if (p.is_local && !$("s-base-url").value) $("s-base-url").placeholder = p.base_url;
     $("s-model").placeholder = p.default_model ? `Default: ${p.default_model}` : "Required";
     $("pause-row").classList.toggle("hidden", $("s-listen").value !== "open");
+    $("name-row").classList.toggle("hidden", $("s-listen").value !== "open");
     $("voice-rows").classList.toggle("hidden", realtime);
     $("stt-rows").classList.toggle("hidden", realtime);
     const sttCloud = $("s-stt").querySelector('option[value="cloud"]');
@@ -312,6 +321,7 @@
       realtime_model: $("s-realtime-model").value,
       listen_mode: $("s-listen").value,
       pause_seconds: parseFloat($("s-pause").value) || 1.6,
+      assistant_name: $("s-name").value.trim() || "Assistant",
       speak_answers: $("s-speak").checked,
       voice_engine: $("s-voice-engine").value,
       voice: $("s-voice").value,
