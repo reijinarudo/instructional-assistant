@@ -1,6 +1,6 @@
 # Instructional Assistant
 
-Instructional Assistant is a Windows desktop program that listens to a live class and answers spoken questions out loud, using the OpenAI Realtime API. I built it so an instructor can get a short, accurate answer during a lecture or lab without stopping to type.
+Instructional Assistant is a Windows desktop program that listens while an instructor teaches and answers spoken questions out loud, using the OpenAI Realtime API. I built it so an instructor can get a short, accurate answer during a lecture or lab without stopping to type.
 
 The window has one button and a circle. The circle pulses blue while the assistant listens and violet while it speaks. The assistant waits for a pause before it answers, and it pauses the microphone while it talks so it does not hear its own voice.
 
@@ -127,7 +127,7 @@ Parts of the code were drafted with help from ChatGPT (OpenAI), Gemini (Google),
 
 ## Modifications in this release
 
-Changes from the SIA code I ran in class:
+Changes from the original SIA proof of concept:
 
 - Renamed the program and removed Siemens branding from the window and the assistant's persona.
 - Moved the system instructions out of the code into `profiles/`, and added the `academic` profile from the GAIA design.
@@ -139,6 +139,19 @@ Changes from the SIA code I ran in class:
 - The microphone stream is closed when a session stops.
 - Temporary audio files use `tempfile.mkstemp`, which replaces the deprecated `mktemp`.
 - Added a PyInstaller spec that bundles the profiles.
+
+## Privacy and permission
+
+This program sends microphone audio to OpenAI over the internet while it is listening. The microphone picks up everyone in the room, including students.
+
+Before you use it with a class:
+
+- Get approval from your organization or school.
+- Tell the people in the room that it is listening.
+- In a K-12 school, get district approval and parent permission.
+- Check your OpenAI account settings and terms for how audio and transcripts are stored.
+
+Test it on your own with no audience first.
 
 ## Known limitations
 
