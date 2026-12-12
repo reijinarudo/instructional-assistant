@@ -1,0 +1,42 @@
+# Changelog
+
+## 2.0.0 (2026-12)
+
+### Added
+
+- Document search. Choose a folder, or drag it onto the window, and the assistant answers from PDF, Word (.docx), PowerPoint (.pptx), text, and Markdown files in it. The index is built and stored on your computer and is updated when files are added, changed, or removed.
+- Cited answers. Each answer cites numbered passages, and the source list gives the file name, page or slide, and file date. Click a source to open the document.
+- "I could not find this in your documents." when nothing in the folder supports an answer. **Answer only from these documents** (on by default) keeps the assistant from filling gaps with general knowledge.
+- Provider choice: OpenAI, Google Gemini, Anthropic Claude, any OpenAI-compatible cloud service, and local model servers (llama.cpp `llama-server`, Ollama, LM Studio, or a server on your network).
+- Fully local mode: speech-to-text with faster-whisper, local document search with fastembed, and a local model server. Works without an internet connection once the models are downloaded.
+- Realtime voice engine settings: connect to OpenAI's Realtime API or to a local speech-to-speech server that uses the same protocol. Document search is available to it through a search tool.
+- Text-first output. Answers appear as text for the instructor by default. **Read aloud** speaks one answer; **Speak answers aloud** speaks every answer.
+- Spoken answers with the Windows built-in voice, or the optional Kokoro voice.
+- Push to talk (default): hold the button or the space bar. Open listening remains as a setting.
+- Typed questions.
+- A new window: animated orb that shows hearing, thinking, and speaking; answer panel with sources; settings screen; first-run notice about where data goes; a chip that shows whether the current settings send data to a cloud service.
+- Settings saved per user in `%APPDATA%\InstructionalAssistant`. Keys stay in memory or, if you choose, in Windows Credential Manager.
+- Automated tests (`python -m pytest`).
+- `CHANGELOG.md`, `requirements-dev.txt`, and an updated `.env.example`.
+
+### Changed
+
+- The single `instructional_assistant.py` file is now the `instructional_assistant` package with separate modules for the window, providers, document search, speech, realtime, and audio. Start the program with `python run_assistant.py`.
+- The window uses pywebview (WebView2) in place of Tkinter.
+- Playback uses sounddevice in place of pygame and plays from memory.
+- The realtime engine uses the current (GA) OpenAI Realtime message format.
+- The PyInstaller build produces a folder, `dist\InstructionalAssistant\`, that includes the interface, profiles, speech recognition, and document search.
+- Dependencies updated and pinned; see `requirements.txt`.
+
+### Removed
+
+- pygame and Tkinter.
+- OpenAI cloud text-to-speech was considered and left out: OpenAI lists its `/v1/audio/speech` models for shutdown on 2027-01-06.
+
+### Known limitations
+
+See the Known limitations section of the README.
+
+## 1.0.0 (2026-10-09)
+
+- First public release: OpenAI Realtime voice assistant with the `automation` and `academic` profiles.
