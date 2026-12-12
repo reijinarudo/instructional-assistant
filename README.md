@@ -24,7 +24,7 @@ See `CHANGELOG.md` for the full list.
 
 ![Instructional Assistant answering from a drive manual](docs/screenshot.png)
 
-The screenshot is from a test run: a sample two-page PDF in a folder named "Drives Lab," with a stand-in local model server answering. The answer cites passage [1], and the source line under it gives the file name, page, and file date. Click a source line to open the document.
+The screenshot is from a test run: a sample two-page PDF in a folder named "Drives Lab," with a stand-in local model server answering in **Text first** mode, so the **Answers: on screen** button and **Read aloud** are shown. With the default live voice, those two controls are hidden and the answer is spoken. The window is listening to the class for the name "Saya." The answer cites passage [1], and the source line under it gives the file name, page, and file date. Click a source line to open the document.
 
 ## Hardware required
 
