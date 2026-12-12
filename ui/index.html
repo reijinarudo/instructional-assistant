@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instructional Assistant</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">
+      <span class="dot"></span>
+      <span id="app-title">Instructional Assistant</span>
+    </div>
+    <button id="privacy-chip" class="chip" title="Where your data goes">Checking...</button>
+    <button id="open-settings" class="icon-btn" title="Settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+    </button>
+  </header>
+
+  <section id="stage">
+    <canvas id="orb" width="280" height="280" aria-hidden="true"></canvas>
+    <div id="state-label">Starting...</div>
+    <div id="state-note"></div>
+  </section>
+
+  <section id="controls">
+    <button id="talk" class="primary">Hold to talk</button>
+    <button id="power" class="secondary" title="Turn the microphone on or off">Microphone off</button>
+  </section>
+
+  <section id="answer-card" class="card hidden">
+    <div id="question" class="question"></div>
+    <div id="answer" class="answer"></div>
+    <ul id="sources" class="sources"></ul>
+    <div class="card-actions">
+      <button id="read-aloud" class="link-btn">Read aloud</button>
+      <button id="stop-voice" class="link-btn hidden">Stop speaking</button>
+    </div>
+  </section>
+
+  <form id="ask-form" autocomplete="off">
+    <input id="ask-input" type="text" placeholder="Or type a question and press Enter">
+  </form>
+
+  <footer id="docs-bar">
+    <span id="docs-status">No document folder</span>
+    <button id="docs-choose" class="link-btn">Choose folder</button>
+  </footer>
+
+  <div id="toast" class="toast hidden"></div>
+  <div id="drop-overlay" class="overlay hidden"><div>Drop the folder to search its documents</div></div>
+</div>
+
+<!-- Settings drawer -->
+<aside id="settings" class="drawer hidden" aria-label="Settings">
+  <div class="drawer-head">
+    <h2>Settings</h2>
+    <button id="close-settings" class="icon-btn" aria-label="Close settings">&times;</button>
+  </div>
+  <div class="drawer-body">
+
+    <h3>Answers</h3>
+    <label>Answer engine
+      <select id="s-engine">
+        <option value="pipeline">Standard: speech-to-text, then the model you choose</option>
+        <option value="realtime">Realtime voice: one speech-to-speech connection</option>
+      </select>
+    </label>
+
+    <div id="pipeline-settings">
+      <label>Provider
+        <select id="s-provider"></select>
+      </label>
+      <div id="key-row">
+        <label>API key
+          <input id="s-key" type="password" placeholder="Paste your key">
+        </label>
+        <label class="check"><input id="s-remember" type="checkbox"> Remember this key in Windows Credential Manager</label>
+        <p class="hint" id="key-hint"></p>
+      </div>
+      <label id="url-row">Server address
+        <input id="s-base-url" type="text" placeholder="http://localhost:8080/v1">
+        <span class="hint" id="url-hint"></span>
+      </label>
+      <label>Model
+        <input id="s-model" type="text" placeholder="">
+        <span class="hint">Leave blank for the default shown. Model names change; check your provider's model list.</span>
+      </label>
+      <button id="test-connection" class="secondary small">Test connection</button>
+      <span id="test-result" class="hint"></span>
+    </div>
+
+    <div id="realtime-settings">
+      <label>Realtime server address
+        <input id="s-realtime-url" type="text" placeholder="Blank = OpenAI. Local example: ws://my-mac.local:8765/v1">
+      </label>
+      <label>Realtime model (OpenAI only)
+        <input id="s-realtime-model" type="text" placeholder="gpt-realtime-2.1">
+      </label>
+      <div id="rt-key-row">
+        <label>OpenAI API key
+          <input id="s-rt-key" type="password" placeholder="Paste your key">
+        </label>
+        <label class="check"><input id="s-rt-remember" type="checkbox"> Remember this key in Windows Credential Manager</label>
+      </div>
+    </div>
+
+    <h3>Documents</h3>
+    <div class="row">
+      <span id="s-folder" class="path">No folder chosen</span>
+      <button id="s-choose-folder" class="secondary small">Choose folder</button>
+      <button id="s-clear-folder" class="link-btn">Remove</button>
+    </div>
+    <label class="check"><input id="s-docs-only" type="checkbox"> Answer only from these documents</label>
+    <p class="hint">Supported files: PDF, Word (.docx), PowerPoint (.pptx), .txt, .md. Put the version or revision date in each file name so the source list shows it.</p>
+    <div class="row">
+      <button id="s-reindex" class="secondary small">Check for changed files</button>
+      <span id="s-index-status" class="hint"></span>
+    </div>
+    <ul id="s-doc-list" class="doc-list"></ul>
+
+    <h3>Listening and voice</h3>
+    <label>How it listens
+      <select id="s-listen">
+        <option value="push_to_talk">Push to talk: hold the button or the space bar</option>
+        <option value="open">Open listening: answers after a pause</option>
+      </select>
+    </label>
+    <label id="pause-row">Pause before answering (seconds)
+      <input id="s-pause" type="number" min="0.6" max="5" step="0.1">
+    </label>
+    <label class="check"><input id="s-speak" type="checkbox"> Speak answers aloud (otherwise answers appear as text for the instructor)</label>
+    <div id="voice-rows">
+      <label>Voice engine
+        <select id="s-voice-engine">
+          <option value="windows">Windows built-in voice (on this computer)</option>
+          <option value="kokoro">Kokoro natural voice (on this computer, optional install)</option>
+        </select>
+      </label>
+      <label>Voice
+        <input id="s-voice" type="text" list="voice-list" placeholder="Blank = default">
+        <datalist id="voice-list"></datalist>
+      </label>
+    </div>
+    <div id="stt-rows">
+      <label>Speech-to-text
+        <select id="s-stt">
+          <option value="local">On this computer (Whisper)</option>
+          <option value="cloud">OpenAI cloud transcription</option>
+        </select>
+      </label>
+      <label>Whisper model size
+        <select id="s-whisper">
+          <option value="tiny.en">tiny.en: fastest</option>
+          <option value="base.en">base.en: balanced</option>
+          <option value="small.en">small.en: more accurate, slower</option>
+          <option value="medium.en">medium.en: most accurate, needs a GPU</option>
+        </select>
+      </label>
+    </div>
+
+    <h3>Teaching profile and window</h3>
+    <label>Profile
+      <select id="s-profile"></select>
+    </label>
+    <label class="check"><input id="s-on-top" type="checkbox"> Keep this window on top of other windows</label>
+
+    <h3>Where your data goes</h3>
+    <ul id="privacy-lines" class="privacy"></ul>
+
+    <div class="drawer-foot">
+      <button id="save-settings" class="primary">Save</button>
+      <span class="hint" id="version"></span>
+    </div>
+  </div>
+</aside>
+
+<!-- First run -->
+<div id="welcome" class="overlay solid hidden">
+  <div class="welcome-box">
+    <h2>Welcome</h2>
+    <p>This assistant listens while you teach and answers questions from the documents you give it. Before you use it with a class, read where your data goes.</p>
+    <ul>
+      <li><b>Cloud providers</b> (OpenAI, Gemini, Anthropic, others): your question and the matching document passages are sent to that company over the internet. With OpenAI cloud transcription or the realtime engine, microphone audio is sent as well.</li>
+      <li><b>Local model</b>: speech recognition, document search, and the model all run on this computer or a server you control. Your audio, questions, and documents do not go to a cloud service. The speech and search models download once, on first use; after that the assistant works with the network unplugged.</li>
+      <li>The microphone hears everyone in the room. Get approval from your school or organization and tell the room it is listening.</li>
+      <li>Answers start as text for you only. Turn on <i>Speak answers aloud</i> in Settings when you are ready.</li>
+    </ul>
+    <p>Setup: open <b>Settings</b>, choose a provider, paste a key (or choose <b>Local model</b>), then choose your document folder.</p>
+    <button id="welcome-ok" class="primary">Open Settings</button>
+  </div>
+</div>
+
+<script src="orb.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
