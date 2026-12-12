@@ -169,6 +169,17 @@ class RealtimeEngine:
         self._pending_sources = describe_sources(passages)
         self.emit("question", {"text": question})
         if use_docs and self.settings.documents_only and not passages:
+            if self.is_openai:
+                # Say it in the same voice as every other answer.
+                self._pending_sources = []
+                self.emit("state", {"state": "thinking"})
+                self._out.put(
+                    {
+                        "type": "response.create",
+                        "response": {"instructions": f'Say exactly this and nothing else: "{answers.NOT_FOUND}"'},
+                    }
+                )
+                return
             self.emit("answer_done", {"text": answers.NOT_FOUND, "sources": [], "not_found": True})
             self.emit("state", {"state": "listening"})
             return
@@ -195,7 +206,7 @@ class RealtimeEngine:
         headers = {"Authorization": f"Bearer {self.api_key}"} if is_openai else {}
         has_docs = bool(self.library and self.library.status.passages)
         with_tools = has_docs and not self.text_turns
-        instructions = self.profile.strip()
+        instructions = self.profile.strip() + "\n\n" + answers.CLASSROOM_ROLE
         if with_tools:
             instructions += (
                 "\n\n" + DOCUMENT_RULES.replace("below", "returned by search_documents")

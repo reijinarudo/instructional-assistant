@@ -6,11 +6,21 @@ from .library import Passage
 
 NOT_FOUND = "I could not find this in your documents."
 
+CLASSROOM_ROLE = """
+Your situation:
+- You are in a classroom during a lesson. The instructor is teaching students, and you are listening.
+- Anything said before a question is the instructor talking to the class. It is not addressed to you. Never respond to it, comment on it, or thank or praise anyone for it.
+- You speak only when the instructor calls you by name. Then answer the question for the students in the room: give the answer and stop.
+- Do not address the instructor personally, compliment the question, comment on how the instructor is teaching, or add greetings or closing remarks.
+- Use what was said earlier only to work out what the question refers to.
+- If the documents show which platform the class uses (for example a Siemens TIA Portal study guide), assume that platform and do not ask.
+""".strip()
+
 DOCUMENT_RULES = f"""
 Answering from the instructor's documents:
 - Use only the numbered passages below. Do not add facts from general knowledge.
 - After each claim, cite its passage number in square brackets, for example [1].
-- If the passages do not answer the question, reply exactly: "{NOT_FOUND}" Then, in one sentence, name what you would need.
+- If the passages do not answer the question, reply exactly: "{NOT_FOUND}" and nothing else.
 - If passages disagree, say so and cite both.
 - Keep the answer short enough to read aloud in under 30 seconds.
 - Write plain text with no Markdown formatting.
@@ -54,8 +64,8 @@ def addressed_question(text: str, name_field: str) -> str | None:
 
 
 CONTEXT_INTRO = (
-    "What was said in the room just before the question (speech recognition, may contain errors; "
-    "use it only to understand what the question refers to):"
+    "What the instructor said to the students just before the question. It was not said to you. "
+    "It comes from speech recognition and may contain errors; use it only to understand what the question refers to:"
 )
 
 
@@ -64,13 +74,13 @@ def build_request(
 ) -> tuple[str, list[dict]]:
     """Return (system prompt, messages)."""
     if use_documents:
-        system = f"{profile.strip()}\n\n{DOCUMENT_RULES}"
+        system = f"{profile.strip()}\n\n{CLASSROOM_ROLE}\n\n{DOCUMENT_RULES}"
         if passages:
             content = f"Passages:\n\n{format_passages(passages)}\n\nQuestion: {question}"
         else:
             content = f"Passages: none matched this question.\n\nQuestion: {question}"
     else:
-        system = f"{profile.strip()}\n\n{GENERAL_RULES}"
+        system = f"{profile.strip()}\n\n{CLASSROOM_ROLE}\n\n{GENERAL_RULES}"
         content = question
     if context:
         content = f"{CONTEXT_INTRO}\n{context}\n\n{content}"
