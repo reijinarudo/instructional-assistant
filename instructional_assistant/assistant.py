@@ -334,7 +334,10 @@ class Assistant:
 
     def _realtime_event(self, event: str, data: dict):
         if event == "state":
-            self.set_state(data["state"])
+            state = data["state"]
+            if state == "listening" and self.settings.listen_mode != "open":
+                state = "ready"
+            self.set_state(state)
         elif event == "connected":
             self.emit("status", {"message": f"Connected to {data.get('where')}."})
         elif event == "disconnected":

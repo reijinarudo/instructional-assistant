@@ -168,9 +168,17 @@ class ChatClient:
         # Newer OpenAI models take max_completion_tokens; other servers take max_tokens.
         if self.provider.id == "openai":
             kwargs["max_completion_tokens"] = max_tokens * 4  # room for reasoning tokens
+            kwargs["reasoning_effort"] = "none"  # start speaking sooner; retried without it if unsupported
         else:
             kwargs["max_tokens"] = max_tokens
-        for chunk in client.chat.completions.create(**kwargs):
+        try:
+            response = client.chat.completions.create(**kwargs)
+        except Exception as e:
+            if "reasoning_effort" not in str(e) or "reasoning_effort" not in kwargs:
+                raise
+            kwargs.pop("reasoning_effort")
+            response = client.chat.completions.create(**kwargs)
+        for chunk in response:
             if not chunk.choices:
                 continue
             delta = chunk.choices[0].delta

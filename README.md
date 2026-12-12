@@ -151,7 +151,7 @@ The **Realtime voice** answer engine streams microphone audio to a server and pl
 Notes:
 
 - Document search works in realtime mode: the model calls a search tool, and this program searches your folder and returns the passages.
-- The speech-to-speech package describes its protocol support as a tested subset of OpenAI's. See Known limitations for what has been tested here.
+- The speech-to-speech package describes its protocol support as a tested subset of OpenAI's. This program has been tested live against OpenAI's realtime service; see Known limitations.
 - Avoid hand-editing the installed server package. Package updates overwrite local edits.
 
 ## Where your data goes
@@ -316,7 +316,7 @@ Version 2 changes are listed in "What's new in version 2" above and in `CHANGELO
 ## Known limitations
 
 - Tested on one Windows 11 laptop (Python 3.12.2, NVIDIA RTX 2060). Not yet tested on macOS or Linux.
-- The realtime engine was checked against the message formats in OpenAI's documentation and the speech-to-speech package's source. As of this release it has not been run against a live OpenAI realtime session or a live speech-to-speech server. The standard engine was tested end to end against a stand-in local server.
+- Live tests on 2026-12-11 used OpenAI only: the standard engine with `gpt-5.4-mini` and cloud transcription, and the realtime engine with `gpt-realtime-2.1`, both answering from a sample PDF with a page citation. The local path was tested against a stand-in server. Gemini, Anthropic, a real local model, and a live speech-to-speech server have not been tested yet.
 - In open listening mode, the assistant can still answer speech that was meant for the class. Push to talk avoids this.
 - The search finds passages by keywords and by meaning. It can miss an answer worded differently from the document, and it can return a passage that looks related without answering the question. The cited page lets you check.
 - Answers can be wrong or out of date. Check technical details against the current manufacturer documentation before acting on them.

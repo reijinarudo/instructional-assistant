@@ -158,7 +158,7 @@ class RealtimeEngine:
         if with_tools:
             instructions += (
                 "\n\n" + DOCUMENT_RULES.replace("below", "returned by search_documents")
-                + "\n- Always call search_documents before answering a course question."
+                + "\n- Always call search_documents before answering a course question. Call it first, without saying anything beforehand."
                 + "\n- When speaking, name the document instead of reading passage numbers."
             )
         voice = s.voice or ("marin" if is_openai else "")  # a local server keeps its own default voice
@@ -227,6 +227,7 @@ class RealtimeEngine:
                     self.emit("state", {"state": "speaking"})
                 self.player.add(base64.b64decode(msg.get("delta", "")))
             elif typ == "response.function_call_arguments.done" and msg.get("name") == "search_documents":
+                text = ""  # drop any words spoken before the search; the answer follows it
                 try:
                     query = json.loads(msg.get("arguments") or "{}").get("query", "")
                 except Exception:

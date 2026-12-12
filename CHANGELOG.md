@@ -25,6 +25,7 @@
 - The window uses pywebview (WebView2) in place of Tkinter.
 - Playback uses sounddevice in place of pygame and plays from memory.
 - The realtime engine uses the current (GA) OpenAI Realtime message format.
+- OpenAI answers request no reasoning step (`reasoning_effort` none), so answers start sooner. Models that do not accept the setting are retried without it.
 - The PyInstaller build produces a folder, `dist\InstructionalAssistant\`, that includes the interface, profiles, speech recognition, and document search.
 - Dependencies updated and pinned; see `requirements.txt`.
 

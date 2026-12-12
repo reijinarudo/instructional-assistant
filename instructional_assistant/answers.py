@@ -13,11 +13,13 @@ Answering from the instructor's documents:
 - If the passages do not answer the question, reply exactly: "{NOT_FOUND}" Then, in one sentence, name what you would need.
 - If passages disagree, say so and cite both.
 - Keep the answer short enough to read aloud in under 30 seconds.
+- Write plain text with no Markdown formatting.
 """.strip()
 
 GENERAL_RULES = """
 No document folder is connected, so answer from general knowledge.
 Keep the answer short enough to read aloud in under 30 seconds. If you are unsure, say so.
+Write plain text with no Markdown formatting.
 """.strip()
 
 
