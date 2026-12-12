@@ -23,3 +23,6 @@ logs/
 recordings/
 *.wav
 chatgptlogs.txt
+
+# Test and tool caches
+.pytest_cache/

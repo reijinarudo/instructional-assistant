@@ -1,7 +1,18 @@
-# Pinned to the versions in the environment the original build ran in (Python 3.12.2, Windows).
-openai==1.97.1
-websockets==15.0.1
-sounddevice==0.5.2
-numpy==2.3.2
-pygame==2.6.1
-python-dotenv==1.1.1
+# Instructional Assistant 2.0. Tested with Python 3.12.2 on Windows 11.
+# Window
+pywebview==6.2.1
+# Cloud and local model providers
+openai==3.67.0
+anthropic==2.20.0
+websockets==17.4
+# Audio
+sounddevice==0.5.6
+numpy==2.5.5
+# Speech-to-text on this computer
+faster-whisper==1.2.1
+# Document search on this computer
+pypdf==7.3.1
+fastembed==0.9.1
+# Settings and key storage
+python-dotenv==1.2.4
+keyring==25.7.0
