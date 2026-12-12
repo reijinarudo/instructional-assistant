@@ -14,6 +14,7 @@ import math
 import re
 import sqlite3
 import threading
+import time
 import zipfile
 from collections import Counter
 from dataclasses import dataclass, field
@@ -212,10 +213,13 @@ class Embedder:
             from fastembed import TextEmbedding
 
             self.cache_dir.mkdir(parents=True, exist_ok=True)
+            import os
+
             self._model = TextEmbedding(
                 EMBED_MODEL,
                 cache_dir=str(self.cache_dir),
                 local_files_only=not self.allow_download,
+                threads=max(1, (os.cpu_count() or 2) // 2),  # leave half the processor for questions
             )
             return True
         except Exception as e:  # not installed, offline before first download, etc.
@@ -257,6 +261,9 @@ class DocumentLibrary:
         self._bm25: BM25 | None = None
         self._vectors: np.ndarray | None = None
         self.status = IndexStatus(folder=str(self.folder))
+        # Indexing steps aside while this is set (a question is being answered) and stops when cancelled.
+        self.questions_waiting = threading.Event()
+        self.cancelled = threading.Event()
         self._init_db()
 
     # ---------- storage ----------
@@ -289,8 +296,25 @@ class DocumentLibrary:
             if p.is_file() and p.suffix.lower() in SUPPORTED_EXTENSIONS and not p.name.startswith("~$")
         )
 
-    def refresh(self, progress: Callable[[str], None] | None = None) -> IndexStatus:
-        """Index new and changed files, drop deleted ones, then load the index into memory."""
+    EMBED_BATCH = 64
+    PARTIAL_LOAD_SECONDS = 30
+
+    def _wait_for_questions(self):
+        """Pause between small steps while a question is being answered."""
+        while self.questions_waiting.is_set() and not self.cancelled.is_set():
+            time.sleep(0.1)
+
+    def refresh(
+        self,
+        progress: Callable[[str], None] | None = None,
+        on_partial: Callable[["DocumentLibrary"], None] | None = None,
+    ) -> IndexStatus:
+        """Index new and changed files, drop deleted ones, then load the index into memory.
+
+        Each file is saved as soon as it is read, so an interrupted run keeps its work. Every
+        PARTIAL_LOAD_SECONDS the documents read so far are loaded and passed to on_partial, so
+        questions can use them before the whole folder is done.
+        """
         say = progress or (lambda _m: None)
         if not self.folder.is_dir():
             self.status = IndexStatus(folder=str(self.folder), message="Folder not found.")
@@ -298,6 +322,7 @@ class DocumentLibrary:
 
         use_vectors = bool(self.embedder and self.embedder.available())
         skipped: list[str] = []
+        last_partial = time.time()
         with self._lock, self._connect() as db:
             row = db.execute("SELECT value FROM meta WHERE key='embed_model'").fetchone()
             stored_model = row[0] if row else ""
@@ -325,8 +350,13 @@ class DocumentLibrary:
                 if known.get(str(p)) != (st.st_mtime, st.st_size):
                     changed.append(p)
 
+            db.commit()
+            total = len(changed)
             for n, p in enumerate(changed, start=1):
-                say(f"Reading {p.name} ({n} of {len(changed)})")
+                if self.cancelled.is_set():
+                    break
+                self._wait_for_questions()
+                say(f"Indexing {n} of {total}: reading {p.name}")
                 try:
                     pages, title = extract_pages(p)
                 except Exception as e:
@@ -337,9 +367,17 @@ class DocumentLibrary:
                     skipped.append(f"{p.name}: no readable text (a scanned PDF needs OCR first)")
                 vectors: list[bytes | None] = [None] * len(rows)
                 if use_vectors and rows:
-                    say(f"Building search vectors for {p.name}")
-                    vecs = self.embedder.embed([c for _, c in rows])
-                    vectors = [v.tobytes() for v in vecs]
+                    texts = [c for _, c in rows]
+                    vectors = []
+                    for start in range(0, len(texts), self.EMBED_BATCH):
+                        if self.cancelled.is_set():
+                            break
+                        self._wait_for_questions()
+                        pct = int(100 * start / len(texts))
+                        say(f"Indexing {n} of {total}: {p.name} ({pct}%)")
+                        vectors.extend(v.tobytes() for v in self.embedder.embed(texts[start : start + self.EMBED_BATCH]))
+                    if self.cancelled.is_set():
+                        break
                 st = p.stat()
                 db.execute("DELETE FROM chunks WHERE path=?", (str(p),))
                 db.executemany(
@@ -350,6 +388,11 @@ class DocumentLibrary:
                     "INSERT OR REPLACE INTO docs(path, name, mtime, size, title, indexed_at) VALUES(?,?,?,?,?,?)",
                     (str(p), p.name, st.st_mtime, st.st_size, title, datetime.now().isoformat(timespec="seconds")),
                 )
+                db.commit()
+                if on_partial and n < total and time.time() - last_partial >= self.PARTIAL_LOAD_SECONDS:
+                    self._load(use_vectors)
+                    on_partial(self)
+                    last_partial = time.time()
             db.commit()
         self._load(use_vectors)
         self.status.skipped = skipped

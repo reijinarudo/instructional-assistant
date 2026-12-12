@@ -130,6 +130,9 @@
 
   function updateButtons() {
     const talk = $("talk"), power = $("power");
+    const spoken = !!(state && state.settings.speak_answers);
+    $("voice-toggle").textContent = spoken ? "Answers: spoken aloud" : "Answers: on screen";
+    $("voice-toggle").classList.toggle("on", spoken);
     if (pushToTalk()) {
       talk.textContent = held ? "Release when done" : "Hold to talk";
       power.textContent = "Listen to the class";
@@ -165,6 +168,10 @@
     talk.addEventListener("click", () => {
       if (pushToTalk()) return;
       if (micOn) api.stop(); else api.start();
+    });
+    $("voice-toggle").addEventListener("click", async () => {
+      state = await api.save_settings({ speak_answers: !state.settings.speak_answers });
+      updateButtons();
     });
     $("power").addEventListener("click", async () => {
       const mode = pushToTalk() ? "open" : "push_to_talk";

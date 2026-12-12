@@ -9,6 +9,7 @@ Both report a 0..1 sound level so the window can animate the orb.
 
 from __future__ import annotations
 
+import collections
 import queue
 import threading
 import time
@@ -56,7 +57,7 @@ class Recorder:
         self.mode = "push_to_talk"
         self.pause_seconds = 1.6
         self.min_speech_seconds = 0.5
-        self.max_seconds = 60.0
+        self.max_seconds = 20.0  # open listening: long stretches of talk are taken in pieces
         self.paused = False  # set while the assistant speaks so it does not hear itself
         self._stream = None
         self._q: queue.Queue = queue.Queue()
@@ -112,7 +113,9 @@ class Recorder:
         self._q.put(indata[:, 0].copy())
 
     def _loop(self):
-        noise = 0.01
+        # Room noise is estimated from the quietest moments of the last 10 seconds, so the
+        # gate keeps working when a fan, projector, or open window raises the background level.
+        recent: collections.deque = collections.deque(maxlen=int(10 / 0.03))
         speech: list[np.ndarray] = []
         speaking = False
         silent_for = 0.0
@@ -145,11 +148,17 @@ class Recorder:
                 self.on_level(lvl if self._ptt else 0.0)
                 continue
 
-            # Open listening: energy gate with an adaptive noise floor.
+            # Open listening: energy gate with an adaptive noise floor and hysteresis.
             self.on_level(lvl)
             rms = float(np.sqrt(np.mean(block.astype(np.float64) ** 2)))
-            threshold = max(0.012, noise * 3.0)
-            if rms > threshold:
+            recent.append(rms)
+            if len(recent) < 20:
+                continue  # learn the room for the first half second
+            noise = float(np.percentile(recent, 10))
+            start_level = max(0.006, noise * 3.0)
+            quiet_level = max(0.004, noise * 1.8)
+            loud = rms > (quiet_level if speaking else start_level)
+            if loud:
                 if not speaking:
                     speaking = True
                     speech = []
@@ -159,7 +168,6 @@ class Recorder:
                 silent_for = 0.0
             else:
                 if not speaking:
-                    noise = 0.95 * noise + 0.05 * rms
                     continue
                 speech.append(block)
                 silent_for += dur

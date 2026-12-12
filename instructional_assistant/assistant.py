@@ -43,6 +43,7 @@ class Assistant:
         self.player = Player(on_level=self._speak_level)
         self.state = "idle"
         self._busy = threading.Lock()
+        self._indexing = None  # the library being indexed right now
         # Recent speech heard in open listening, kept in memory only, never saved.
         self._heard: list[tuple[float, str]] = []
         self._stop_speaking = threading.Event()
@@ -83,10 +84,26 @@ class Assistant:
         def work():
             self.emit("library", {"folder": folder, "message": "Indexing documents...", "busy": True})
             lib = DocumentLibrary(folder, self.data_dir, self.embedder)
+            if self._indexing is not None:
+                self._indexing.cancelled.set()  # a newer folder choice replaces an unfinished one
+            self._indexing = lib
+
+            def partial(l):
+                self.library = l
+                self.emit(
+                    "library",
+                    {"folder": folder, "message": f"{l.status.documents} documents ready so far; still indexing", "busy": True},
+                )
+
             try:
-                status = lib.refresh(progress=lambda m: self.emit("library", {"folder": folder, "message": m, "busy": True}))
+                status = lib.refresh(
+                    progress=lambda m: self.emit("library", {"folder": folder, "message": m, "busy": True}),
+                    on_partial=partial,
+                )
             except Exception as e:
                 self.emit("library", {"folder": folder, "message": f"Indexing failed: {e}"})
+                return
+            if lib.cancelled.is_set():
                 return
             self.library = lib
             self.emit(
@@ -150,6 +167,23 @@ class Assistant:
             return
         self.set_state("listening" if s.listen_mode == "open" else "ready")
 
+    def shutdown(self):
+        """The window is closing: stop indexing, listening, and speaking."""
+        if self._indexing is not None:
+            self._indexing.cancelled.set()
+        try:
+            self.stop()
+        except Exception:
+            pass
+
+    def _question_started(self):
+        if self._indexing is not None:
+            self._indexing.questions_waiting.set()
+
+    def _question_done(self):
+        if self._indexing is not None:
+            self._indexing.questions_waiting.clear()
+
     def stop(self):
         self._heard = []
         if self.recorder:
@@ -206,6 +240,7 @@ class Assistant:
     def _handle_audio(self, audio: np.ndarray, addressed: bool):
         if not self._busy.acquire(blocking=False):
             return  # already answering; ignore overlapping speech
+        self._question_started()
         try:
             open_listening = self.settings.listen_mode == "open" and not addressed
             if not open_listening:
@@ -233,6 +268,7 @@ class Assistant:
             self.emit("question", {"text": question})
             self._answer(question, True, context)
         finally:
+            self._question_done()
             self._busy.release()
             if self.recorder:
                 self.recorder.paused = False
@@ -251,6 +287,7 @@ class Assistant:
             if not self._busy.acquire(blocking=False):
                 self.emit("status", {"message": "Still answering the last question."})
                 return
+            self._question_started()
             try:
                 if self.realtime and self.realtime.text_turns:
                     self.realtime.ask(question)
@@ -258,6 +295,7 @@ class Assistant:
                 self.emit("question", {"text": question})
                 self._answer(question, addressed=True)
             finally:
+                self._question_done()
                 self._busy.release()
                 if self.recorder:
                     self.set_state("listening" if self.settings.listen_mode == "open" else "ready")
@@ -338,6 +376,17 @@ class Assistant:
     def _maybe_speak(self, text: str):
         if self.settings.speak_answers and text:
             self._speak(text)
+        elif text:
+            self._chime()
+
+    def _chime(self):
+        """A short two-note tone so the instructor knows a text answer is on screen."""
+        rate = 24000
+        t = np.arange(int(rate * 0.12)) / rate
+        fade = np.minimum(1.0, np.minimum(t, t[::-1]) / 0.02)
+        notes = [0.18 * np.sin(2 * np.pi * f * t) * fade for f in (660.0, 880.0)]
+        tone = np.concatenate([notes[0], np.zeros(int(rate * 0.04)), notes[1]]).astype(np.float32)
+        threading.Thread(target=lambda: self.player.play(tone, rate), daemon=True).start()
 
     def _maybe_speak_forced(self, text: str):
         """The instructor pressed "Read aloud" on an answer shown as text."""
@@ -393,17 +442,27 @@ class Assistant:
             self.set_state("idle")
         else:
             self.emit(event, data)
+            if event == "answer_done" and not self.settings.speak_answers and data.get("text"):
+                self._chime()
 
     # ============================================================
     # Settings and keys
     # ============================================================
 
+    # Settings that need the microphone and connection restarted when they change.
+    RESTART_KEYS = (
+        "engine", "provider", "model", "base_url", "realtime_url", "realtime_model", "speech_to_text",
+        "whisper_model", "listen_mode", "pause_seconds", "voice", "voice_engine", "profile",
+    )
+
     def apply_settings(self, data: dict):
         was_running = bool(self.recorder and self.recorder.running)
         old_folder = self.settings.documents_folder
+        before = {k: getattr(self.settings, k, None) for k in self.RESTART_KEYS}
         self.settings.update(data)
         self.settings.save()
-        if was_running:
+        changed = any(getattr(self.settings, k, None) != v for k, v in before.items())
+        if was_running and changed:
             self.stop()
             self.start()
         if self.settings.documents_folder != old_folder:

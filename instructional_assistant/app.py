@@ -24,12 +24,13 @@ class Api:
 
     def __init__(self):
         self._window: webview.Window | None = None
+        self._closing = False
         self._assistant = Assistant(self._emit)
 
     # ---------- Python -> page ----------
 
     def _emit(self, event: str, data: dict):
-        if self._window is None:
+        if self._window is None or self._closing:
             return
         try:
             self._window.evaluate_js(f"window.IA && IA.on({json.dumps(event)}, {json.dumps(data)})")
@@ -160,8 +161,18 @@ def main():
     )
     api._window = window
     window.events.loaded += lambda: _on_loaded(window, api)
-    window.events.closing += lambda: api._assistant.stop()
+    def on_closing():
+        # Nothing may update the window from here on: the window thread is busy closing, and a
+        # page update would wait for it forever. Stop the work in the background.
+        api._closing = True
+        threading.Thread(target=api._assistant.shutdown, daemon=True).start()
+
+    window.events.closing += on_closing
     webview.start(private_mode=True, debug=bool(os.getenv("IA_DEBUG")))
+    # Indexing, speech recognition, and audio threads may still be finishing a step; the window
+    # is gone, and nothing is left to save, so end the process now.
+    api._assistant.shutdown()
+    os._exit(0)
 
 
 if __name__ == "__main__":

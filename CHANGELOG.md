@@ -27,6 +27,9 @@
 - The realtime engine uses the current (GA) OpenAI Realtime message format.
 - With a realtime server on your own network, questions are transcribed and searched on this computer and sent as text with the matching passages; the server answers and speaks. This works with speech-to-speech 0.2.9, which has no message for ending a spoken turn.
 - Listening to the class: the assistant listens while the instructor teaches and answers only when it hears its name (**Assistant's name** in Settings, with alternate spellings). The last three minutes of class speech are kept in memory and sent with a named question as context. A button under the orb switches between push to talk and listening.
+- Indexing saves each document as it is read, shows which document it is on, makes the documents read so far searchable every 30 seconds, pauses while a question is answered, and uses half the processor. Choosing another folder stops the unfinished run.
+- While listening to the class, the pause that ends a sentence adapts to room noise, and long stretches of talk are taken in pieces of up to 20 seconds.
+- A short tone plays when an answer appears on screen and answers are not spoken. A button under the orb switches between spoken and on-screen answers.
 - Markdown marks that a model adds anyway are removed before an answer is shown.
 - OpenAI answers request no reasoning step (`reasoning_effort` none), so answers start sooner. Models that do not accept the setting are retried without it.
 - The PyInstaller build produces a folder, `dist\InstructionalAssistant\`, that includes the interface, profiles, speech recognition, and document search.

@@ -328,6 +328,7 @@ Version 2 changes are listed in "What's new in version 2" above and in `CHANGELO
 - With a cloud provider, a named question sends up to three minutes of recent class speech, as text, to that provider as context.
 - The search finds passages by keywords and by meaning. It can miss an answer worded differently from the document, and it can return a passage that looks related without answering the question. The cited page lets you check.
 - Answers can be wrong or out of date. Check technical details against the current manufacturer documentation before acting on them.
+- The first index of a large folder takes time: about a minute per 400-page study guide on the test laptop. Documents become searchable as they finish, and questions take priority, but choose the folder for the course you are teaching rather than a whole drive.
 - Scanned PDFs without a text layer cannot be searched until they are run through OCR.
 - Push to talk works while the window is in front. A key that works while another program is in front is not included yet.
 
