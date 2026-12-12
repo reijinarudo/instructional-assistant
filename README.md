@@ -14,7 +14,7 @@ It can use a cloud model (OpenAI, Google Gemini, Anthropic Claude, or another Op
 - Text to the instructor first. Answers appear as text in the window by default, so you can read an answer before the class hears it. Press **Read aloud** to speak one answer, or turn on **Speak answers aloud** in Settings.
 - Push to talk. Hold the button or the space bar while you ask. The assistant hears nothing in between, so it cannot answer a pause that was meant for the class. Open listening is still available.
 - A new window with an animated orb that shows when the assistant is hearing you, thinking, and speaking, a box for typed questions, and a settings screen.
-- A connection to a local speech server. The realtime voice engine can connect to OpenAI or to a speech-to-speech server on your own network that uses the same protocol.
+- A connection to a local speech server. The **Live voice conversation** setting can connect to OpenAI or to a speech-to-speech server on your own network that uses the same protocol.
 
 See `CHANGELOG.md` for the full list.
 
@@ -63,7 +63,7 @@ python run_assistant.py
 1. The **Welcome** screen explains where your data goes. Read it, then press **Open Settings**.
 2. Under **Answers**, choose a **Provider**.
    - For a cloud provider, paste your **API key**. Tick **Remember this key in Windows Credential Manager** if you do not want to paste it again next time.
-   - For **Local model**, enter the **Server address** of your model server (see [Local mode](#local-mode)).
+   - For **Local model**, enter **That computer's address** for your model server (see [Local mode](#local-mode)).
 3. Press **Test connection**. "Connected. The model answered." means the provider is working.
 4. Under **Documents**, press **Choose folder** and pick the folder that holds your course documents. You can also drag the folder onto the main window.
 5. Press **Save**.
@@ -94,7 +94,7 @@ Scanned PDFs contain pictures of text with no text layer. They need optical char
 
 | Provider | Default model | Get a key | Notes |
 | --- | --- | --- | --- |
-| OpenAI (ChatGPT) | `gpt-5.4-mini` | https://platform.openai.com/api-keys | Also offers cloud speech-to-text and the realtime voice engine. |
+| OpenAI (ChatGPT) | `gpt-5.4-mini` | https://platform.openai.com/api-keys | Also offers cloud speech-to-text and live voice conversation. |
 | Google Gemini | `gemini-3.5-flash-lite` | https://aistudio.google.com/apikey | Uses Google's OpenAI-compatible endpoint. |
 | Anthropic Claude | `claude-haiku-5-5` | https://platform.claude.com/settings/keys | Text answers. Speech-to-text and voice run on your computer. |
 | Other cloud service | none | from the service | Any service with an OpenAI-compatible chat endpoint. Enter its address and a model name from its documentation. |
@@ -120,7 +120,7 @@ The steps below use Ollama because it has a Windows installer. Check https://oll
 
 1. Install Ollama from https://ollama.com/download.
 2. In PowerShell, download a small instruction-tuned model, for example a Qwen 3.5 model in the 4B to 9B size range. The command is `ollama pull <model name>`; the model page on ollama.com shows the exact name.
-3. In Instructional Assistant Settings, choose **Local model (this computer or your network)**, set **Server address** to `http://localhost:11434/v1`, and set **Model** to the model name from step 2.
+3. In Instructional Assistant Settings, choose **Local model (this computer or your network)**, set **That computer's address** to `http://localhost:11434/v1`, and set **Model** to the model name from step 2.
 4. Press **Test connection**, then **Save**.
 
 Notes from earlier local-model testing:
@@ -141,11 +141,11 @@ Lessons from running a server like this on a home network:
 
 ### Connect to a local speech-to-speech server
 
-The **Realtime voice** answer engine uses the OpenAI Realtime protocol, so it can connect to OpenAI or to a server on your network that implements the same protocol, such as the open-source Hugging Face [speech-to-speech](https://github.com/huggingface/speech-to-speech) package (Apache 2.0). With a server on your network, this program turns your question into text on this computer, searches your documents here, and sends the question with the matching passages to the server. The server writes the answer with its model and speaks it in its own voice.
+Under **How answers are made**, the **Live voice conversation** choice uses the OpenAI Realtime protocol, so it can connect to OpenAI or to a server on your network that implements the same protocol, such as the open-source Hugging Face [speech-to-speech](https://github.com/huggingface/speech-to-speech) package (Apache 2.0). With a server on your network, this program turns your question into text on this computer, searches your documents here, and sends the question with the matching passages to the server. The server writes the answer with its model and speaks it in its own voice.
 
 1. Set up the server on the other computer by following that project's README. Its realtime server listens on port 8765 at the path `/v1/realtime`. To accept connections from other computers it must bind to the network (`--host 0.0.0.0` in its documentation). It has no password, so run it only on a network you trust.
-2. In Settings, set **Answer engine** to **Realtime voice**.
-3. Set **Realtime server address** to the server's address ending in `/v1`, for example `ws://my-server.local:8765/v1`.
+2. In Settings, set **How answers are made** to **Live voice conversation**.
+3. Set **Connect to** to **A speech computer on my network**, and set **That computer's address** to the server's address ending in `/v1`, for example `ws://my-server.local:8765/v1`.
 4. Leave **Voice** blank to use the server's own voice. A voice name the server does not have can make its speech engine fail with no sound.
 
 Notes:
@@ -162,7 +162,7 @@ The chip at the top of the window gives a one-line summary, for example "Cloud: 
 | --- | --- | --- | --- | --- |
 | Cloud provider, local speech-to-text (default) | this computer | the provider | the few matching passages, to the provider | this computer |
 | OpenAI with cloud transcription | OpenAI | OpenAI | matching passages, to OpenAI | this computer |
-| Realtime voice with OpenAI | OpenAI | OpenAI | matching passages, to OpenAI | OpenAI |
+| Live voice conversation with OpenAI | OpenAI | OpenAI | matching passages, to OpenAI | OpenAI |
 | Local model on this computer | this computer | this computer | this computer | this computer |
 | Local model or speech server on your network | this computer | that server | that server | this computer, or that server in realtime mode |
 
@@ -172,7 +172,7 @@ The speech recognition and document search models download from Hugging Face on 
 
 ## Privacy and permission
 
-The microphone picks up everyone in the room, including students. With a cloud provider, the words of a question and the matching passages from your documents leave your computer. With OpenAI cloud transcription or the realtime engine, microphone audio leaves it too.
+The microphone picks up everyone in the room, including students. With a cloud provider, the words of a question and the matching passages from your documents leave your computer. With OpenAI cloud transcription or live voice conversation through OpenAI, microphone audio leaves it too.
 
 Before you use it with a class:
 
@@ -317,8 +317,8 @@ Version 2 changes are listed in "What's new in version 2" above and in `CHANGELO
 
 - Tested on one Windows 11 laptop (Python 3.12.2, NVIDIA RTX 2060). Not yet tested on macOS or Linux.
 - Live tests on 2026-12-11:
-  - OpenAI: the standard engine with `gpt-5.4-mini` and cloud transcription, and the realtime engine with `gpt-realtime-2.1`, each answering from a sample PDF with a page citation.
-  - A local network server (a Mac mini running llama-server with Qwen3-VL-4B, and speech-to-speech 0.2.9): both engines answered from a sample PDF and from three course study guides (about 1,000 pages) with page citations. First words took about 1.5 to 4 seconds. Questions outside the documents got the not-found message.
+  - OpenAI: text-first answers with `gpt-5.4-mini` and cloud transcription, and live voice conversation with `gpt-realtime-2.1`, each answering from a sample PDF with a page citation.
+  - A local network server (a Mac mini running llama-server with Qwen3-VL-4B, and speech-to-speech 0.2.9): text-first answers and live voice conversation both answered from a sample PDF and from three course study guides (about 1,000 pages) with page citations. First words took about 1.5 to 4 seconds. Questions outside the documents got the not-found message.
   - Gemini and Anthropic have not been tested with real keys yet.
 - A small local model (4 billion parameters in the test above) sometimes adds a sentence the cited passages do not support, and it ignores the plain-text instruction at times. Larger models follow the document rules more closely. The cited page lets you check.
 - In open listening mode, the assistant can still answer speech that was meant for the class. Push to talk avoids this.

@@ -9,7 +9,7 @@
 - "I could not find this in your documents." when nothing in the folder supports an answer. **Answer only from these documents** (on by default) keeps the assistant from filling gaps with general knowledge.
 - Provider choice: OpenAI, Google Gemini, Anthropic Claude, any OpenAI-compatible cloud service, and local model servers (llama.cpp `llama-server`, Ollama, LM Studio, or a server on your network).
 - Fully local mode: speech-to-text with faster-whisper, local document search with fastembed, and a local model server. Works without an internet connection once the models are downloaded.
-- Realtime voice engine settings: connect to OpenAI's Realtime API or to a local speech-to-speech server that uses the same protocol. Document search is available to it through a search tool.
+- Live voice conversation (realtime engine) settings: connect to OpenAI's Realtime API or to a local speech-to-speech server that uses the same protocol. Document search is available to it through a search tool.
 - Text-first output. Answers appear as text for the instructor by default. **Read aloud** speaks one answer; **Speak answers aloud** speaks every answer.
 - Spoken answers with the Windows built-in voice, or the optional Kokoro voice.
 - Push to talk (default): hold the button or the space bar. Open listening remains as a setting.

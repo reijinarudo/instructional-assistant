@@ -225,6 +225,7 @@
     $("s-model").value = s.model;
     $("s-base-url").value = s.base_url;
     $("s-realtime-url").value = s.realtime_url;
+    $("s-rt-where").value = s.realtime_url.trim() ? "network" : "openai";
     $("s-realtime-model").value = s.realtime_model;
     $("s-listen").value = s.listen_mode;
     $("s-pause").value = s.pause_seconds;
@@ -260,7 +261,13 @@
     const realtime = $("s-engine").value === "realtime";
     $("pipeline-settings").classList.toggle("hidden", realtime);
     $("realtime-settings").classList.toggle("hidden", !realtime);
-    $("rt-key-row").classList.toggle("hidden", !realtime || $("s-realtime-url").value.trim() !== "");
+    const onNetwork = $("s-rt-where").value === "network";
+    $("rt-url-row").classList.toggle("hidden", !onNetwork);
+    $("rt-model-row").classList.toggle("hidden", onNetwork);
+    $("rt-key-row").classList.toggle("hidden", !realtime || onNetwork);
+    $("engine-hint").textContent = realtime
+      ? "Your spoken question goes to one service that listens, answers, and speaks back. Faster replies, fewer choices."
+      : "Your question is turned into text, then answered by the provider you pick below. Answers show as text; reading aloud is optional.";
     $("key-row").classList.toggle("hidden", !p.needs_key);
     $("s-remember").checked = p.remembered;
     $("s-rt-remember").checked = provider("openai").remembered;
@@ -301,7 +308,7 @@
       provider: $("s-provider").value,
       model: $("s-model").value,
       base_url: $("s-base-url").value,
-      realtime_url: $("s-realtime-url").value,
+      realtime_url: $("s-rt-where").value === "network" ? $("s-realtime-url").value : "",
       realtime_model: $("s-realtime-model").value,
       listen_mode: $("s-listen").value,
       pause_seconds: parseFloat($("s-pause").value) || 1.6,
@@ -341,13 +348,12 @@
   }
 
   function bindSettings() {
-    for (const id of ["s-provider", "s-engine", "s-listen", "s-stt", "s-realtime-url"]) {
+    for (const id of ["s-provider", "s-engine", "s-listen", "s-stt", "s-rt-where"]) {
       $(id).addEventListener("change", () => {
         if (id === "s-provider") { $("s-model").value = ""; $("s-base-url").value = provider($("s-provider").value).base_url || ""; }
         syncVisibility();
       });
     }
-    $("s-realtime-url").addEventListener("input", syncVisibility);
     $("save-settings").onclick = saveSettings;
     $("s-choose-folder").onclick = async () => { const f = await api.choose_folder(); if (f) { state = await api.get_state(); $("s-folder").textContent = f; } };
     $("s-clear-folder").onclick = async () => { await api.use_folder(""); state = await api.get_state(); $("s-folder").textContent = "No folder chosen"; $("s-doc-list").innerHTML = ""; };

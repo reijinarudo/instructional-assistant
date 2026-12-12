@@ -122,7 +122,7 @@ class Assistant:
             if not s.realtime_url.strip():
                 key = self.keys.get("openai", "OPENAI_API_KEY")
                 if not key:
-                    self.emit("error", {"message": "The realtime voice engine needs an OpenAI API key. Open Settings."})
+                    self.emit("error", {"message": "Live voice conversation through OpenAI needs an OpenAI API key. Open Settings."})
                     return
             self.realtime = RealtimeEngine(s, key, self.profile_text, self.library, self._realtime_event, self._level)
             self.realtime.start()

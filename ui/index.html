@@ -62,11 +62,12 @@
   <div class="drawer-body">
 
     <h3>Answers</h3>
-    <label>Answer engine
+    <label>How answers are made
       <select id="s-engine">
-        <option value="pipeline">Standard: speech-to-text, then the model you choose</option>
-        <option value="realtime">Realtime voice: one speech-to-speech connection</option>
+        <option value="pipeline">Text first (works with any provider)</option>
+        <option value="realtime">Live voice conversation (OpenAI or your own speech computer)</option>
       </select>
+      <span class="hint" id="engine-hint"></span>
     </label>
 
     <div id="pipeline-settings">
@@ -80,7 +81,7 @@
         <label class="check"><input id="s-remember" type="checkbox"> Remember this key in Windows Credential Manager</label>
         <p class="hint" id="key-hint"></p>
       </div>
-      <label id="url-row">Server address
+      <label id="url-row">That computer's address
         <input id="s-base-url" type="text" placeholder="http://localhost:8080/v1">
         <span class="hint" id="url-hint"></span>
       </label>
@@ -93,11 +94,19 @@
     </div>
 
     <div id="realtime-settings">
-      <label>Realtime server address
-        <input id="s-realtime-url" type="text" placeholder="Blank = OpenAI. Local example: ws://my-mac.local:8765/v1">
+      <label>Connect to
+        <select id="s-rt-where">
+          <option value="openai">OpenAI (internet)</option>
+          <option value="network">A speech computer on my network</option>
+        </select>
       </label>
-      <label>Realtime model (OpenAI only)
+      <label id="rt-url-row">That computer's address
+        <input id="s-realtime-url" type="text" placeholder="Example: ws://speech-computer.local:8765/v1">
+        <span class="hint">Ask whoever set up that computer for this address.</span>
+      </label>
+      <label id="rt-model-row">OpenAI voice model
         <input id="s-realtime-model" type="text" placeholder="gpt-realtime-2.1">
+        <span class="hint">Leave blank for the default shown.</span>
       </label>
       <div id="rt-key-row">
         <label>OpenAI API key
@@ -183,7 +192,7 @@
     <h2>Welcome</h2>
     <p>This assistant listens while you teach and answers questions from the documents you give it. Before you use it with a class, read where your data goes.</p>
     <ul>
-      <li><b>Cloud providers</b> (OpenAI, Gemini, Anthropic, others): your question and the matching document passages are sent to that company over the internet. With OpenAI cloud transcription or the realtime engine, microphone audio is sent as well.</li>
+      <li><b>Cloud providers</b> (OpenAI, Gemini, Anthropic, others): your question and the matching document passages are sent to that company over the internet. With OpenAI cloud transcription or live voice conversation through OpenAI, microphone audio is sent as well.</li>
       <li><b>Local model</b>: speech recognition, document search, and the model all run on this computer or a server you control. Your audio, questions, and documents do not go to a cloud service. The speech and search models download once, on first use; after that the assistant works with the network unplugged.</li>
       <li>The microphone hears everyone in the room. Get approval from your school or organization and tell the room it is listening.</li>
       <li>Answers start as text for you only. Turn on <i>Speak answers aloud</i> in Settings when you are ready.</li>
