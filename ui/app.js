@@ -43,7 +43,11 @@
     if (s === "idle") micOn = false;
     else if (["ready", "listening", "hearing"].includes(s)) micOn = true;
     orb && orb.setState(s);
-    const [label, defNote] = LABELS[s] || [s, ""];
+    let [label, defNote] = LABELS[s] || [s, ""];
+    if (s === "listening" && state) {
+      const name = (state.settings.assistant_name || "Assistant").split(",")[0].trim();
+      defNote = `Say "${name}" and your question. It answers when you stop talking.`;
+    }
     $("state-label").textContent = label;
     $("state-note").textContent = note || defNote;
     $("stop-voice").classList.toggle("hidden", s !== "speaking");
@@ -141,7 +145,7 @@
       power.textContent = "Listen to the class";
       power.classList.remove("on");
     } else {
-      talk.textContent = micOn ? "Pause listening" : "Start listening";
+      talk.textContent = micOn ? "Mute microphone" : "Start listening";
       power.textContent = "Switch to push to talk";
       power.classList.add("on");
     }
